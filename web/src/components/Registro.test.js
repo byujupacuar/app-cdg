@@ -8,7 +8,8 @@ import {
   obtenerMovimientos,
   obtenerTransferencias,
   actualizarMovimiento,
-  guardarMovimiento
+  guardarMovimiento,
+  crearTransferencia
 } from '../services/api';
 
 jest.mock('../services/api', () => ({
@@ -19,7 +20,8 @@ jest.mock('../services/api', () => ({
   obtenerTransferencias: jest.fn(),
   guardarMovimiento: jest.fn(),
   actualizarMovimiento: jest.fn(),
-  eliminarMovimiento: jest.fn()
+  eliminarMovimiento: jest.fn(),
+  crearTransferencia: jest.fn()
 }));
 
 describe('Registro', () => {
@@ -122,6 +124,43 @@ describe('Registro', () => {
     expect(createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
 
     URL.createObjectURL = originalCreateObjectURL;
+  });
+
+  test('creates a transfer between two different accounts from the movement modal', async () => {
+    obtenerCuentasFinancieras.mockResolvedValue({
+      cuentas: [
+        { id: 'account-1', name: 'Efectivo', type: 'EFECTIVO' },
+        { id: 'account-2', name: 'Banco', type: 'BANCO' }
+      ]
+    });
+    obtenerMovimientos.mockResolvedValue({ movimientos: [] });
+    crearTransferencia.mockResolvedValue({
+      transferencia: {
+        id: 'transfer-1',
+        amount: 12.5,
+        date: '2026-10-12T00:00:00.000Z',
+        fromFinancialAccount: { name: 'Efectivo' },
+        toFinancialAccount: { name: 'Banco' }
+      }
+    });
+    render(<Registro />);
+
+    fireEvent.click(await screen.findByRole('button', { name: /Nuevo movimiento/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Transferir/i }));
+    fireEvent.change(screen.getByLabelText('¿Cuánto?'), { target: { value: '12.50' } });
+    fireEvent.change(screen.getByLabelText('Fecha'), { target: { value: '2026-10-12' } });
+    fireEvent.change(screen.getByLabelText('Cuenta de origen'), { target: { value: 'account-1' } });
+    fireEvent.change(screen.getByLabelText('Cuenta de destino'), { target: { value: 'account-2' } });
+    fireEvent.click(screen.getByRole('button', { name: /Registrar transferencia/i }));
+
+    await waitFor(() => expect(crearTransferencia).toHaveBeenCalledWith({
+      amount: 12.5,
+      fromFinancialAccountId: 'account-1',
+      toFinancialAccountId: 'account-2',
+      description: '',
+      date: '2026-10-12'
+    }));
+    expect(await screen.findByText('Efectivo → Banco')).toBeInTheDocument();
   });
 
   test('loads and saves the selected date when editing a movement', async () => {

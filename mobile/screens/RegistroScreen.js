@@ -13,7 +13,8 @@ import {
   obtenerAnalisisReal,
   obtenerTransferencias,
   actualizarMovimientoReal,
-  eliminarMovimientoReal
+  eliminarMovimientoReal,
+  crearTransferencia
 } from '../api';
 import { colors } from '../theme';
 import { formatCurrency } from '../currency';
@@ -106,6 +107,7 @@ export default function RegistroScreen({ token, navigation, route, currencyCode 
   const moneda = (valor) => formatCurrency(valor, currencyCode);
   const scrollRef = useRef(null);
   const [tipo, setTipo] = useState('GASTO'); // 'GASTO' | 'INGRESO'
+  const [modoTransferencia, setModoTransferencia] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [busqueda, setBusqueda] = useState('');
   const [filtroTipo, setFiltroTipo] = useState('TODOS');
@@ -119,6 +121,8 @@ export default function RegistroScreen({ token, navigation, route, currencyCode 
   const [cuentas, setCuentas] = useState([]);
   const [transferencias, setTransferencias] = useState([]);
   const [cuentaFinancieraId, setCuentaFinancieraId] = useState(null);
+  const [cuentaOrigenId, setCuentaOrigenId] = useState(null);
+  const [cuentaDestinoId, setCuentaDestinoId] = useState(null);
   const [loadingCats, setLoadingCats] = useState(true);
   const [movimientos, setMovimientos] = useState([]);
   const [resumenMes, setResumenMes] = useState(null);
@@ -220,12 +224,19 @@ export default function RegistroScreen({ token, navigation, route, currencyCode 
         const res = await obtenerCuentasFinancieras(token);
         if (!activa) return;
         if (res.exito) {
-          setCuentas(res.cuentas || []);
+          const cuentasDisponibles = res.cuentas || [];
+          const transferibles = cuentasDisponibles.filter((cuenta) => cuenta.type !== 'DEBITO');
+          const origenInicial = transferibles[0]?.id || null;
+          setCuentas(cuentasDisponibles);
           setCuentaFinancieraId((actual) =>
-            res.cuentas?.some((cuenta) => cuenta.id === actual)
+            cuentasDisponibles.some((cuenta) => cuenta.id === actual)
               ? actual
-              : res.cuentas?.[0]?.id || null
+              : cuentasDisponibles[0]?.id || null
           );
+          setCuentaOrigenId(origenInicial);
+          setCuentaDestinoId((actual) => transferibles.some((cuenta) => cuenta.id === actual && cuenta.id !== origenInicial)
+            ? actual
+            : transferibles.find((cuenta) => cuenta.id !== origenInicial)?.id || null);
         } else {
           Alert.alert("Error", res.mensaje || "No se pudieron cargar las cuentas.");
         }
@@ -257,10 +268,12 @@ export default function RegistroScreen({ token, navigation, route, currencyCode 
     setDescripcion('');
     setFechaMovimiento(fechaActualLocal());
     setEditandoId(null);
+    setModoTransferencia(false);
   };
 
   const handleEditar = (movimiento) => {
     setShowForm(true);
+    setModoTransferencia(false);
     setEditandoId(movimiento.id);
     setMonto(String(movimiento.amount));
     setDescripcion(movimiento.description === 'Sin detalle' ? '' : movimiento.description || '');
@@ -272,6 +285,52 @@ export default function RegistroScreen({ token, navigation, route, currencyCode 
   };
 
   const handleGuardar = async () => {
+    if (modoTransferencia) {
+      if (!monto || parseFloat(monto) <= 0) {
+        Alert.alert('Monto inválido', 'Ingresa un monto mayor a cero.');
+        return;
+      }
+      if (!cuentaOrigenId || !cuentaDestinoId || cuentaOrigenId === cuentaDestinoId) {
+        Alert.alert('Cuentas inválidas', 'Selecciona cuentas de origen y destino diferentes.');
+        return;
+      }
+
+      setGuardando(true);
+      const res = await crearTransferencia({
+        amount: Number(monto),
+        fromFinancialAccountId: cuentaOrigenId,
+        toFinancialAccountId: cuentaDestinoId,
+        description: descripcion.trim(),
+        date: fechaMovimiento
+      }, token);
+      setGuardando(false);
+
+      if (!res.exito) {
+        Alert.alert('No se pudo transferir', res.mensaje || 'Inténtalo de nuevo.');
+        return;
+      }
+      if (!res.transferencia) {
+        Alert.alert('Error', 'La transferencia se guardó, pero no se pudo mostrar en el historial.');
+        return;
+      }
+
+      setTransferencias((actuales) => [
+        res.transferencia,
+        ...actuales.filter((item) => item.id !== res.transferencia?.id)
+      ]);
+      const cuentasActualizadas = await obtenerCuentasFinancieras(token);
+      if (cuentasActualizadas.exito) setCuentas(cuentasActualizadas.cuentas || []);
+      Alert.alert(
+        'Transferencia registrada',
+        res.pendiente
+          ? 'Se guardó en este dispositivo y se sincronizará cuando vuelva la conexión.'
+          : 'El dinero se movió entre tus cuentas.'
+      );
+      limpiarFormulario();
+      setShowForm(false);
+      return;
+    }
+
     if (!monto || parseFloat(monto) <= 0) {
       Alert.alert("Monto inválido", "Por favor ingresa un monto mayor a cero.");
       return;
@@ -353,6 +412,7 @@ export default function RegistroScreen({ token, navigation, route, currencyCode 
 
   // Filtrar categorías según el tipo seleccionado (GASTO o INGRESO)
   const categoriasFiltradas = categorias.filter(c => c.type === tipo);
+  const cuentasTransferibles = cuentas.filter((cuenta) => cuenta.type !== 'DEBITO');
   const movimientosFiltrados = movimientos
     .filter((movimiento) => filtroTipo === 'TODOS' || movimiento.type === filtroTipo)
     .filter((movimiento) => !filtroCuenta || movimiento.financialAccountId === filtroCuenta || movimiento.financialAccount?.id === filtroCuenta)
@@ -370,6 +430,25 @@ export default function RegistroScreen({ token, navigation, route, currencyCode 
   const balancePeriodo = Number(resumenMes?.balanceTotal) || 0;
   const ingresosPeriodo = Number(resumenMes?.totalIngresos) || 0;
   const gastosPeriodo = Number(resumenMes?.totalGastos) || 0;
+  const transferenciasFiltradas = transferencias
+    .filter((item) => filtroTipo === 'TODOS')
+    .filter((item) => !filtroCuenta
+      || item.fromFinancialAccount?.id === filtroCuenta
+      || item.toFinancialAccount?.id === filtroCuenta)
+    .filter((item) => {
+      const consulta = busqueda.trim().toLocaleLowerCase();
+      if (!consulta) return true;
+      return [
+        item.description,
+        item.fromFinancialAccount?.name,
+        item.toFinancialAccount?.name,
+        'transferencia'
+      ].some((valor) => String(valor || '').toLocaleLowerCase().includes(consulta));
+    });
+  const itemsHistorico = [
+    ...movimientosFiltrados.map((item) => ({ tipo: 'MOVIMIENTO', id: item.id, item })),
+    ...transferenciasFiltradas.map((item) => ({ tipo: 'TRANSFERENCIA', id: item.id, item }))
+  ].sort((a, b) => new Date(b.item.date || 0).getTime() - new Date(a.item.date || 0).getTime());
   const exportarCsv = async () => {
     const escapar = (valor) => {
       const texto = String(valor ?? '');
@@ -387,22 +466,7 @@ export default function RegistroScreen({ token, navigation, route, currencyCode 
         '',
         Number(item.amount || 0).toFixed(2)
       ]),
-      ...transferencias
-        .filter((item) => filtroTipo === 'TODOS')
-        .filter((item) => !filtroCuenta
-          || item.fromFinancialAccount?.id === filtroCuenta
-          || item.toFinancialAccount?.id === filtroCuenta)
-        .filter((item) => {
-          const consulta = busqueda.trim().toLocaleLowerCase();
-          if (!consulta) return true;
-          return [
-            item.description,
-            item.fromFinancialAccount?.name,
-            item.toFinancialAccount?.name,
-            'transferencia'
-          ].some((valor) => String(valor || '').toLocaleLowerCase().includes(consulta));
-        })
-        .map((item) => [
+      ...transferenciasFiltradas.map((item) => [
           item.date ? new Date(item.date).toISOString().slice(0, 10) : '',
           'Transferencia',
           '',
@@ -441,7 +505,7 @@ export default function RegistroScreen({ token, navigation, route, currencyCode 
       <View style={styles.listHeader}>
         <View>
           <Text style={styles.titulo}>Movimientos</Text>
-          <Text style={styles.subtitulo}>Todos tus ingresos y gastos</Text>
+          <Text style={styles.subtitulo}>Ingresos, gastos y transferencias</Text>
         </View>
         <TouchableOpacity style={styles.nuevoButton} onPress={() => { limpiarFormulario(); setShowForm(true); }}>
           <Text style={styles.nuevoButtonText}>+ Nuevo</Text>
@@ -501,23 +565,33 @@ export default function RegistroScreen({ token, navigation, route, currencyCode 
         <KeyboardAvoidingView style={styles.formModalOverlay} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           <View style={styles.formCard}>
       <View>
-        <Text style={styles.formTitle}>{editandoId ? 'Editar movimiento' : 'Nuevo movimiento'}</Text>
+        <Text style={styles.formTitle}>{editandoId ? 'Editar movimiento' : modoTransferencia ? 'Nueva transferencia' : 'Nuevo movimiento'}</Text>
         <TouchableOpacity onPress={() => { limpiarFormulario(); setShowForm(false); }}><Text style={styles.linkCuenta}>Cerrar</Text></TouchableOpacity>
       </View>
-      {/* Selector Gasto / Ingreso */}
+      {/* Selector de movimiento o transferencia */}
       <View style={styles.tipoRow}>
         <TouchableOpacity 
-          style={[styles.btnTipo, tipo === 'GASTO' && styles.btnGastoActivo]} 
-          onPress={() => setTipo('GASTO')}
+          style={[styles.btnTipo, !modoTransferencia && tipo === 'GASTO' && styles.btnGastoActivo]}
+          onPress={() => { setModoTransferencia(false); setTipo('GASTO'); }}
+          disabled={Boolean(editandoId)}
         >
-          <Text style={[styles.txtTipo, tipo === 'GASTO' && styles.txtActivo]}>Gasto</Text>
+          <Text style={[styles.txtTipo, !modoTransferencia && tipo === 'GASTO' && styles.txtActivo]}>Gasto</Text>
         </TouchableOpacity>
 
         <TouchableOpacity 
-          style={[styles.btnTipo, tipo === 'INGRESO' && styles.btnIngresoActivo]} 
-          onPress={() => setTipo('INGRESO')}
+          style={[styles.btnTipo, !modoTransferencia && tipo === 'INGRESO' && styles.btnIngresoActivo]}
+          onPress={() => { setModoTransferencia(false); setTipo('INGRESO'); }}
+          disabled={Boolean(editandoId)}
         >
-          <Text style={[styles.txtTipo, tipo === 'INGRESO' && styles.txtActivo]}>Ingreso</Text>
+          <Text style={[styles.txtTipo, !modoTransferencia && tipo === 'INGRESO' && styles.txtActivo]}>Ingreso</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.btnTipo, modoTransferencia && styles.btnTransferenciaActivo]}
+          onPress={() => setModoTransferencia(true)}
+          disabled={Boolean(editandoId)}
+        >
+          <Text style={[styles.txtTipo, modoTransferencia && styles.txtActivo]}>Transferir</Text>
         </TouchableOpacity>
       </View>
 
@@ -534,6 +608,47 @@ export default function RegistroScreen({ token, navigation, route, currencyCode 
       <Text style={styles.label}>Fecha</Text>
       <SelectorFechaMovimiento value={fechaMovimiento} onChange={setFechaMovimiento} />
 
+      {modoTransferencia ? (
+        cuentasTransferibles.length < 2 ? (
+          <View style={styles.vacioBox}>
+            <Text style={styles.vacioTxt}>Necesitas al menos dos cuentas que permitan transferencias.</Text>
+          </View>
+        ) : (
+          <>
+            <Text style={styles.label}>Cuenta de origen</Text>
+            <ScrollView horizontal style={styles.categoriasScroll} contentContainerStyle={styles.categoriasRow} showsHorizontalScrollIndicator={false}>
+              {cuentasTransferibles.map((cuenta) => (
+                <TouchableOpacity
+                  key={cuenta.id}
+                  style={[styles.catCard, cuentaOrigenId === cuenta.id && styles.catCardSeleccionada]}
+                  onPress={() => {
+                    setCuentaOrigenId(cuenta.id);
+                    if (cuentaDestinoId === cuenta.id) {
+                      setCuentaDestinoId(cuentasTransferibles.find((item) => item.id !== cuenta.id)?.id || null);
+                    }
+                  }}
+                >
+                  <Text style={[styles.catName, cuentaOrigenId === cuenta.id && styles.txtBlanco]}>{cuenta.name}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+
+            <Text style={styles.label}>Cuenta de destino</Text>
+            <ScrollView horizontal style={styles.categoriasScroll} contentContainerStyle={styles.categoriasRow} showsHorizontalScrollIndicator={false}>
+              {cuentasTransferibles.filter((cuenta) => cuenta.id !== cuentaOrigenId).map((cuenta) => (
+                <TouchableOpacity
+                  key={cuenta.id}
+                  style={[styles.catCard, cuentaDestinoId === cuenta.id && styles.catCardSeleccionada]}
+                  onPress={() => setCuentaDestinoId(cuenta.id)}
+                >
+                  <Text style={[styles.catName, cuentaDestinoId === cuenta.id && styles.txtBlanco]}>{cuenta.name}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </>
+        )
+      ) : (
+      <>
       <View style={styles.etiquetaCuenta}>
         <Text style={styles.label}>Cuenta</Text>
         <TouchableOpacity onPress={() => { setShowForm(false); navigation.navigate('Ajustes'); }}>
@@ -600,6 +715,8 @@ export default function RegistroScreen({ token, navigation, route, currencyCode 
           })}
         </ScrollView>
       )}
+      </>
+      )}
 
       {/* Detalle / Descripción */}
       <Text style={styles.label}>Detalle <Text style={styles.labelOptional}>(opcional)</Text></Text>
@@ -614,12 +731,14 @@ export default function RegistroScreen({ token, navigation, route, currencyCode 
       <TouchableOpacity 
         style={[styles.btnGuardar, guardando && { backgroundColor: '#bdc3c7' }]} 
         onPress={handleGuardar}
-        disabled={guardando}
+        disabled={guardando || (modoTransferencia && cuentasTransferibles.length < 2)}
       >
         {guardando ? (
           <ActivityIndicator color="#ffffff" />
         ) : (
-          <Text style={styles.btnTexto}>{editandoId ? 'Guardar Cambios' : 'Guardar Movimiento'}</Text>
+          <Text style={styles.btnTexto}>
+            {editandoId ? 'Guardar Cambios' : modoTransferencia ? 'Registrar Transferencia' : 'Guardar Movimiento'}
+          </Text>
         )}
       </TouchableOpacity>
 
@@ -634,67 +753,83 @@ export default function RegistroScreen({ token, navigation, route, currencyCode 
       )}
 
       <View style={styles.historial}>
-        <Text style={styles.tituloHistorial}>Historial</Text>
+        <Text style={styles.tituloHistorial}>Historial · {itemsHistorico.length}</Text>
         {loadingMovimientos ? (
           <ActivityIndicator size="small" color={colors.green700} style={{ marginVertical: 15 }} />
-        ) : movimientos.length === 0 ? (
+        ) : movimientos.length === 0 && transferenciasFiltradas.length === 0 ? (
           <Text style={styles.vacioTxt}>Todavía no tienes movimientos registrados.</Text>
-        ) : movimientosFiltrados.length === 0 ? (
+        ) : itemsHistorico.length === 0 ? (
           <Text style={styles.vacioTxt}>No hay movimientos que coincidan con estos filtros.</Text>
         ) : (
-          movimientosFiltrados.map((movimiento, index) => {
-            const fechaGrupo = movimiento.date
-              ? mostrarFechaMovimiento(movimiento.date, { weekday: 'long', day: 'numeric', month: 'long' })
+          itemsHistorico.map((entrada, index) => {
+            const { item } = entrada;
+            const fechaGrupo = item.date
+              ? mostrarFechaMovimiento(item.date, { weekday: 'long', day: 'numeric', month: 'long' })
               : 'Sin fecha';
-            const fechaAnterior = index > 0 && movimientosFiltrados[index - 1].date
-              ? mostrarFechaMovimiento(movimientosFiltrados[index - 1].date, { weekday: 'long', day: 'numeric', month: 'long' })
+            const fechaAnterior = index > 0 && itemsHistorico[index - 1].item.date
+              ? mostrarFechaMovimiento(itemsHistorico[index - 1].item.date, { weekday: 'long', day: 'numeric', month: 'long' })
               : null;
             return (
-            <React.Fragment key={movimiento.id}>
+            <React.Fragment key={`${entrada.tipo}-${entrada.id}`}>
             {fechaGrupo !== fechaAnterior && <Text style={styles.dateHeading}>{fechaGrupo}</Text>}
+            {entrada.tipo === 'TRANSFERENCIA' ? (
+              <View style={styles.movimientoCard}>
+                <View style={styles.movimientoDetalle}>
+                  <Text style={styles.movimientoCategoria}>⇄ Transferencia</Text>
+                  <Text style={styles.movimientoDescripcion}>
+                    {item.fromFinancialAccount?.name || 'Origen'} → {item.toFinancialAccount?.name || 'Destino'}
+                  </Text>
+                  <Text style={styles.movimientoFecha}>
+                    {item.description || 'Sin detalle'} · {mostrarFechaMovimiento(item.date)}
+                  </Text>
+                </View>
+                <Text style={[styles.movimientoMonto, styles.transferenciaMonto]}>{moneda(item.amount)}</Text>
+              </View>
+            ) : (
             <View style={styles.movimientoCard}>
               <View style={styles.movimientoDetalle}>
                 <Text style={styles.movimientoCategoria}>
-                  {movimiento.category?.icon || '🏷️'} {movimiento.category?.name || 'General'}
+                  {item.category?.icon || '🏷️'} {item.category?.name || 'General'}
                 </Text>
                 <Text style={styles.movimientoDescripcion}>
-                  {movimiento.description || 'Sin detalle'}
+                  {item.description || 'Sin detalle'}
                 </Text>
                 <Text style={styles.movimientoFecha}>
-                  {movimiento.financialAccount?.name ? `${movimiento.financialAccount.name} · ` : ''}
-                  {mostrarFechaMovimiento(movimiento.date)}
+                  {item.financialAccount?.name ? `${item.financialAccount.name} · ` : ''}
+                  {mostrarFechaMovimiento(item.date)}
                 </Text>
               </View>
               <View style={styles.movimientoAcciones}>
                 <Text style={[
                   styles.movimientoMonto,
-                  { color: movimiento.type === 'INGRESO' ? colors.green700 : colors.red }
+                  { color: item.type === 'INGRESO' ? colors.green700 : colors.red }
                 ]}>
-                  {movimiento.type === 'INGRESO' ? '+' : '-'}{moneda(movimiento.amount)}
+                  {item.type === 'INGRESO' ? '+' : '-'}{moneda(item.amount)}
                 </Text>
                 <View style={styles.botonesMovimiento}>
                   <TouchableOpacity
                     style={styles.btnEditar}
-                    onPress={() => handleEditar(movimiento)}
+                    onPress={() => handleEditar(item)}
                     accessibilityRole="button"
-                    accessibilityLabel={`Editar movimiento de ${movimiento.category?.name || 'categoría general'}`}
+                    accessibilityLabel={`Editar movimiento de ${item.category?.name || 'categoría general'}`}
                   >
                     <Text style={styles.btnEditarTexto}>Editar</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={styles.btnEliminar}
-                    onPress={() => confirmarEliminacion(movimiento)}
-                    disabled={eliminandoId === movimiento.id}
+                    onPress={() => confirmarEliminacion(item)}
+                    disabled={eliminandoId === item.id}
                     accessibilityRole="button"
-                    accessibilityLabel={`Eliminar movimiento de ${movimiento.category?.name || 'categoría general'}`}
+                    accessibilityLabel={`Eliminar movimiento de ${item.category?.name || 'categoría general'}`}
                   >
-                    {eliminandoId === movimiento.id
+                    {eliminandoId === item.id
                       ? <ActivityIndicator size="small" color={colors.red} />
                       : <Text style={styles.btnEliminarTexto}>Eliminar</Text>}
                   </TouchableOpacity>
                 </View>
               </View>
             </View>
+            )}
             </React.Fragment>
           )})
         )}
@@ -748,6 +883,7 @@ const styles = StyleSheet.create({
   btnTipo: { flex: 1, padding: 11, borderRadius: 8, backgroundColor: 'transparent', alignItems: 'center', marginHorizontal: 2 },
   btnGastoActivo: { backgroundColor: colors.white, elevation: 1 },
   btnIngresoActivo: { backgroundColor: colors.white, elevation: 1 },
+  btnTransferenciaActivo: { backgroundColor: colors.blue50, elevation: 1 },
   txtTipo: { fontSize: 15, fontWeight: '700', color: colors.muted },
   txtActivo: { color: colors.blue700 },
   label: { fontSize: 13, fontWeight: '700', color: '#5f6d64', marginBottom: 7, marginTop: 10 },
@@ -791,6 +927,7 @@ const styles = StyleSheet.create({
   movimientoFecha: { fontSize: 12, color: colors.muted, marginTop: 4 },
   movimientoAcciones: { alignItems: 'flex-end', flexShrink: 1, maxWidth: '42%' },
   movimientoMonto: { fontSize: 15, fontWeight: '700', marginBottom: 7, textAlign: 'right', flexWrap: 'wrap' },
+  transferenciaMonto: { color: colors.blue700, alignSelf: 'center', marginBottom: 0 },
   botonesMovimiento: { flexDirection: 'row', alignItems: 'center' },
   btnEditar: { paddingHorizontal: 9, paddingVertical: 6, backgroundColor: colors.blue50, borderRadius: 7, marginRight: 6 },
   btnEditarTexto: { color: colors.blue700, fontSize: 12, fontWeight: '700' },

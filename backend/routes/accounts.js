@@ -272,6 +272,8 @@ router.put('/financieras/:id/saldo', autenticarToken, async (req, res) => {
 router.post('/financieras/transferencias', autenticarToken, async (req, res) => {
   try {
     const { fromFinancialAccountId, toFinancialAccountId } = req.body;
+    const date = req.body.date;
+    const transferDate = typeof date === 'string' ? new Date(date) : undefined;
     const amount = typeof req.body.amount === 'number' || (
       typeof req.body.amount === 'string' && req.body.amount.trim()
     ) ? Number(req.body.amount) : Number.NaN;
@@ -287,6 +289,10 @@ router.post('/financieras/transferencias', autenticarToken, async (req, res) => 
 
     if (description.length > 120) {
       return res.status(400).json({ error: 'El detalle de la transferencia no puede exceder 120 caracteres.' });
+    }
+
+    if (date !== undefined && (!transferDate || Number.isNaN(transferDate.getTime()))) {
+      return res.status(400).json({ error: 'La fecha de la transferencia no es válida.' });
     }
 
     if (fromFinancialAccountId === toFinancialAccountId) {
@@ -320,6 +326,7 @@ router.post('/financieras/transferencias', autenticarToken, async (req, res) => 
       data: {
         amount,
         description: description || null,
+        ...(transferDate && { date: transferDate }),
         householdAccountId: relacion.accountId,
         fromFinancialAccountId,
         toFinancialAccountId

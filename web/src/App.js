@@ -13,6 +13,7 @@ import './App.css';
 
 const navigation = [
   { id: 'dashboard', icon: '⌂', label: 'Inicio' },
+  { id: 'movimientos', icon: '↕', label: 'Movimientos' },
   { id: 'presupuestos', icon: '◔', label: 'Presupuestos' },
   { id: 'analisis', icon: '▥', label: 'Reportes' },
   { id: 'prestamos', icon: '↗', label: 'Préstamos' },

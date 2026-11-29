@@ -7,7 +7,8 @@ import {
   obtenerMovimientos,
   actualizarMovimiento,
   eliminarMovimiento,
-  obtenerTransferencias
+  obtenerTransferencias,
+  crearTransferencia
 } from '../services/api';
 import { currencySymbol, formatCurrency } from '../currency';
 
@@ -32,6 +33,9 @@ export default function Registro({ onGuardado, onNavigate, abrirMovimiento = 0, 
   const [cuentas, setCuentas] = useState([]);
   const [cuentaFinancieraId, setCuentaFinancieraId] = useState('');
   const [categoriaSel, setCategoriaSel] = useState('');
+  const [modoTransferencia, setModoTransferencia] = useState(false);
+  const [cuentaOrigenId, setCuentaOrigenId] = useState('');
+  const [cuentaDestinoId, setCuentaDestinoId] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [cargando, setCargando] = useState(true);
   const [movimientos, setMovimientos] = useState([]);
@@ -107,10 +111,17 @@ export default function Registro({ onGuardado, onNavigate, abrirMovimiento = 0, 
       try {
         const res = await obtenerCuentasFinancieras();
         if (activo) {
-          setCuentas(res.cuentas || []);
-          setCuentaFinancieraId((actual) => res.cuentas?.some((cuenta) => cuenta.id === actual)
+          const cuentasDisponibles = res.cuentas || [];
+          const cuentasTransferibles = cuentasDisponibles.filter((cuenta) => cuenta.type !== 'DEBITO');
+          const origenInicial = cuentasTransferibles[0]?.id || '';
+          setCuentas(cuentasDisponibles);
+          setCuentaFinancieraId((actual) => cuentasDisponibles.some((cuenta) => cuenta.id === actual)
             ? actual
-            : res.cuentas?.[0]?.id || '');
+            : cuentasDisponibles[0]?.id || '');
+          setCuentaOrigenId(origenInicial);
+          setCuentaDestinoId((actual) => cuentasTransferibles.some((cuenta) => cuenta.id === actual && cuenta.id !== origenInicial)
+            ? actual
+            : cuentasTransferibles.find((cuenta) => cuenta.id !== origenInicial)?.id || '');
         }
       } catch (err) {
         if (activo) setError(err.response?.data?.error || 'No se pudieron cargar las cuentas.');
@@ -140,6 +151,7 @@ export default function Registro({ onGuardado, onNavigate, abrirMovimiento = 0, 
 
   useEffect(() => {
     if (abrirMovimiento > 0) {
+      setModoTransferencia(false);
       setEditandoId(null);
       setMonto('');
       setDescripcion('');
@@ -149,6 +161,7 @@ export default function Registro({ onGuardado, onNavigate, abrirMovimiento = 0, 
   }, [abrirMovimiento]);
 
   const catsFiltradas = categorias.filter((categoria) => categoria.type === tipo);
+  const cuentasTransferibles = cuentas.filter((cuenta) => cuenta.type !== 'DEBITO');
 
   useEffect(() => {
     const categoriasTipo = categorias.filter((categoria) => categoria.type === tipo);
@@ -223,15 +236,54 @@ export default function Registro({ onGuardado, onNavigate, abrirMovimiento = 0, 
     }
   };
 
+  const handleGuardarTransferencia = async (event) => {
+    event.preventDefault();
+    setError('');
+    setMensaje('');
+    if (!Number.isFinite(Number(monto)) || Number(monto) <= 0) {
+      setError('Ingresa un monto mayor que cero.');
+      return;
+    }
+    if (!cuentaOrigenId || !cuentaDestinoId || cuentaOrigenId === cuentaDestinoId) {
+      setError('Selecciona cuentas de origen y destino diferentes.');
+      return;
+    }
+
+    setGuardando(true);
+    try {
+      const response = await crearTransferencia({
+        amount: Number(monto),
+        fromFinancialAccountId: cuentaOrigenId,
+        toFinancialAccountId: cuentaDestinoId,
+        description: descripcion.trim(),
+        date: fechaMovimiento
+      });
+      setTransferencias((actuales) => [
+        response.transferencia,
+        ...actuales.filter((item) => item.id !== response.transferencia.id)
+      ]);
+      setMensaje('Transferencia registrada.');
+      limpiarFormulario();
+      setModalVisible(false);
+      onGuardado?.();
+    } catch (err) {
+      setError(err.response?.data?.error || 'No se pudo registrar la transferencia.');
+    } finally {
+      setGuardando(false);
+    }
+  };
+
   const limpiarFormulario = () => {
     setMonto('');
     setDescripcion('');
     setFechaMovimiento(fechaActualLocal());
     setEditandoId(null);
+    setModoTransferencia(false);
   };
 
   const handleEditar = (movimiento) => {
     setModalVisible(true);
+    setModoTransferencia(false);
     setEditandoId(movimiento.id);
     setTipo(movimiento.type);
     setMonto(String(movimiento.amount));
@@ -394,8 +446,8 @@ export default function Registro({ onGuardado, onNavigate, abrirMovimiento = 0, 
         <section className={`panel-card transaction-form-card ${modalVisible ? 'is-modal' : ''}`}>
           <div className="panel-heading">
             <div>
-              <span className="panel-kicker">{editandoId ? 'EDITAR MOVIMIENTO' : 'NUEVO MOVIMIENTO'}</span>
-              <h2>{editandoId ? 'Actualiza los detalles' : 'Completa los detalles'}</h2>
+              <span className="panel-kicker">{editandoId ? 'EDITAR MOVIMIENTO' : modoTransferencia ? 'NUEVA TRANSFERENCIA' : 'NUEVO MOVIMIENTO'}</span>
+              <h2>{editandoId ? 'Actualiza los detalles' : modoTransferencia ? 'Mueve dinero entre tus cuentas' : 'Completa los detalles'}</h2>
             </div>
             <button
               type="button"
@@ -416,23 +468,34 @@ export default function Registro({ onGuardado, onNavigate, abrirMovimiento = 0, 
           <div className="transaction-type-switch" aria-label="Tipo de movimiento">
             <button
               type="button"
-              className={tipo === 'GASTO' ? 'selected-expense' : ''}
-              onClick={() => { setTipo('GASTO'); setError(''); }}
-              aria-pressed={tipo === 'GASTO'}
+              className={!modoTransferencia && tipo === 'GASTO' ? 'selected-expense' : ''}
+              onClick={() => { setModoTransferencia(false); setTipo('GASTO'); setError(''); }}
+              aria-pressed={!modoTransferencia && tipo === 'GASTO'}
+              disabled={Boolean(editandoId)}
             >
               <span>↘</span> Es un gasto
             </button>
             <button
               type="button"
-              className={tipo === 'INGRESO' ? 'selected-income' : ''}
-              onClick={() => { setTipo('INGRESO'); setError(''); }}
-              aria-pressed={tipo === 'INGRESO'}
+              className={!modoTransferencia && tipo === 'INGRESO' ? 'selected-income' : ''}
+              onClick={() => { setModoTransferencia(false); setTipo('INGRESO'); setError(''); }}
+              aria-pressed={!modoTransferencia && tipo === 'INGRESO'}
+              disabled={Boolean(editandoId)}
             >
               <span>↗</span> Es un ingreso
             </button>
+            <button
+              type="button"
+              className={modoTransferencia ? 'selected-transfer' : ''}
+              onClick={() => { setModoTransferencia(true); setError(''); }}
+              aria-pressed={modoTransferencia}
+              disabled={Boolean(editandoId)}
+            >
+              <span>⇄</span> Transferir
+            </button>
           </div>
 
-          <form onSubmit={handleGuardar}>
+          <form onSubmit={modoTransferencia ? handleGuardarTransferencia : handleGuardar}>
             <label htmlFor="movement-amount">¿Cuánto?</label>
             <div className="amount-field">
               <span>{currencySymbol(currencyCode)}</span>
@@ -458,66 +521,109 @@ export default function Registro({ onGuardado, onNavigate, abrirMovimiento = 0, 
               required
             />
 
-            <div className="form-label-row">
-              <label htmlFor="movement-account">Cuenta</label>
-              <button className="text-button" type="button" onClick={() => onNavigate('cuentas')}>
-                Administrar <span aria-hidden="true">→</span>
-              </button>
-            </div>
-            {cuentas.length ? (
-              <select
-                id="movement-account"
-                className="form-text-input movement-account-select"
-                value={cuentaFinancieraId}
-                onChange={(event) => setCuentaFinancieraId(event.target.value)}
-                required
-              >
-                {cuentas.map((cuenta) => (
-                  <option key={cuenta.id} value={cuenta.id}>
-                    {cuenta.name} · {cuenta.type === 'CREDITO' ? 'Deuda' : cuenta.type === 'EFECTIVO' ? 'Efectivo' : cuenta.type === 'BANCO' ? 'Banco' : cuenta.type === 'DEBITO' ? 'Débito' : cuenta.type}
-                  </option>
-                ))}
-              </select>
+            {modoTransferencia ? (
+              <>
+                <div className="form-label-row">
+                  <label htmlFor="transfer-account-from">Cuenta de origen</label>
+                  <button className="text-button" type="button" onClick={() => onNavigate('cuentas')}>Administrar →</button>
+                </div>
+                <select
+                  id="transfer-account-from"
+                  className="form-text-input"
+                  value={cuentaOrigenId}
+                  onChange={(event) => {
+                    const id = event.target.value;
+                    setCuentaOrigenId(id);
+                    if (id === cuentaDestinoId) setCuentaDestinoId(cuentasTransferibles.find((cuenta) => cuenta.id !== id)?.id || '');
+                  }}
+                  disabled={cuentasTransferibles.length < 2}
+                  required
+                >
+                  {cuentasTransferibles.map((cuenta) => <option key={cuenta.id} value={cuenta.id}>{cuenta.name}</option>)}
+                </select>
+                <div className="form-label-row">
+                  <label htmlFor="transfer-account-to">Cuenta de destino</label>
+                </div>
+                <select
+                  id="transfer-account-to"
+                  className="form-text-input"
+                  value={cuentaDestinoId}
+                  onChange={(event) => setCuentaDestinoId(event.target.value)}
+                  disabled={cuentasTransferibles.length < 2}
+                  required
+                >
+                  {cuentasTransferibles.filter((cuenta) => cuenta.id !== cuentaOrigenId).map((cuenta) => (
+                    <option key={cuenta.id} value={cuenta.id}>{cuenta.name}</option>
+                  ))}
+                </select>
+                {cuentasTransferibles.length < 2 && (
+                  <p className="form-hint">Necesitas al menos dos cuentas transferibles para mover dinero.</p>
+                )}
+              </>
             ) : (
-              <div className="no-categories">
-                <p>No hay cuentas disponibles.</p>
-                <button className="text-button" type="button" onClick={() => onNavigate('cuentas')}>
-                  Añadir cuenta <span aria-hidden="true">→</span>
-                </button>
-              </div>
-            )}
-
-            <div className="form-label-row">
-              <label>Categoría</label>
-              <button className="text-button" type="button" onClick={() => onNavigate('categorias')}>
-                Administrar <span aria-hidden="true">→</span>
-              </button>
-            </div>
-            {cargando ? (
-              <div className="form-loading"><span className="loader" />Cargando categorías...</div>
-            ) : catsFiltradas.length ? (
-              <div className="transaction-category-grid">
-                {catsFiltradas.map((categoria) => (
-                  <button
-                    key={categoria.id}
-                    type="button"
-                    className={`transaction-category ${categoriaSel === categoria.name ? 'is-selected' : ''}`}
-                    onClick={() => setCategoriaSel(categoria.name)}
-                    aria-pressed={categoriaSel === categoria.name}
-                  >
-                    <span>{categoria.icon || '🏷️'}</span>
-                    <small>{categoria.name}</small>
+              <>
+                <div className="form-label-row">
+                  <label htmlFor="movement-account">Cuenta</label>
+                  <button className="text-button" type="button" onClick={() => onNavigate('cuentas')}>
+                    Administrar <span aria-hidden="true">→</span>
                   </button>
-                ))}
-              </div>
-            ) : (
-              <div className="no-categories">
-                <span>◇</span>
-                <p>No hay categorías de {tipo === 'GASTO' ? 'gasto' : 'ingreso'} disponibles.</p>
-                <button className="text-button" type="button" onClick={() => onNavigate('categorias')}>
-                  Crear categoría <span aria-hidden="true">→</span>
-                </button>
-              </div>
+                </div>
+                {cuentas.length ? (
+                  <select
+                    id="movement-account"
+                    className="form-text-input movement-account-select"
+                    value={cuentaFinancieraId}
+                    onChange={(event) => setCuentaFinancieraId(event.target.value)}
+                    required
+                  >
+                    {cuentas.map((cuenta) => (
+                      <option key={cuenta.id} value={cuenta.id}>
+                        {cuenta.name} · {cuenta.type === 'CREDITO' ? 'Deuda' : cuenta.type === 'EFECTIVO' ? 'Efectivo' : cuenta.type === 'BANCO' ? 'Banco' : cuenta.type === 'DEBITO' ? 'Débito' : cuenta.type}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <div className="no-categories">
+                    <p>No hay cuentas disponibles.</p>
+                    <button className="text-button" type="button" onClick={() => onNavigate('cuentas')}>
+                      Añadir cuenta <span aria-hidden="true">→</span>
+                    </button>
+                  </div>
+                )}
+
+                <div className="form-label-row">
+                  <label>Categoría</label>
+                  <button className="text-button" type="button" onClick={() => onNavigate('categorias')}>
+                    Administrar <span aria-hidden="true">→</span>
+                  </button>
+                </div>
+                {cargando ? (
+                  <div className="form-loading"><span className="loader" />Cargando categorías...</div>
+                ) : catsFiltradas.length ? (
+                  <div className="transaction-category-grid">
+                    {catsFiltradas.map((categoria) => (
+                      <button
+                        key={categoria.id}
+                        type="button"
+                        className={`transaction-category ${categoriaSel === categoria.name ? 'is-selected' : ''}`}
+                        onClick={() => setCategoriaSel(categoria.name)}
+                        aria-pressed={categoriaSel === categoria.name}
+                      >
+                        <span>{categoria.icon || '🏷️'}</span>
+                        <small>{categoria.name}</small>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="no-categories">
+                    <span>◇</span>
+                    <p>No hay categorías de {tipo === 'GASTO' ? 'gasto' : 'ingreso'} disponibles.</p>
+                    <button className="text-button" type="button" onClick={() => onNavigate('categorias')}>
+                      Crear categoría <span aria-hidden="true">→</span>
+                    </button>
+                  </div>
+                )}
+              </>
             )}
 
             <label htmlFor="movement-description">Detalle <span>(opcional)</span></label>
@@ -531,10 +637,10 @@ export default function Registro({ onGuardado, onNavigate, abrirMovimiento = 0, 
               onChange={(event) => setDescripcion(event.target.value)}
             />
 
-            <button type="submit" className="button-primary form-submit" disabled={guardando || cargando || !cuentas.length}>
+            <button type="submit" className="button-primary form-submit" disabled={guardando || (!modoTransferencia && (cargando || !cuentas.length)) || (modoTransferencia && cuentasTransferibles.length < 2)}>
               {guardando
                 ? <><span className="button-spinner" /> Guardando...</>
-                : <><span aria-hidden="true">{editandoId ? '✓' : '＋'}</span> {editandoId ? 'Guardar cambios' : 'Guardar movimiento'}</>}
+                : <><span aria-hidden="true">{editandoId ? '✓' : modoTransferencia ? '⇄' : '＋'}</span> {editandoId ? 'Guardar cambios' : modoTransferencia ? 'Registrar transferencia' : 'Guardar movimiento'}</>}
             </button>
             {editandoId && (
               <button type="button" className="button-secondary form-cancel-edit" onClick={() => { limpiarFormulario(); setModalVisible(false); }} disabled={guardando}>
@@ -556,7 +662,7 @@ export default function Registro({ onGuardado, onNavigate, abrirMovimiento = 0, 
       <section className="panel-card transaction-history">
         <div className="panel-heading">
           <div>
-            <span className="panel-kicker">HISTORIAL · {movimientosFiltrados.length} REGISTROS</span>
+            <span className="panel-kicker">HISTORIAL · {movimientosFiltrados.length + transferenciasFiltradas.length} REGISTROS</span>
             <h2>Movimientos registrados</h2>
           </div>
           <button
@@ -597,7 +703,7 @@ export default function Registro({ onGuardado, onNavigate, abrirMovimiento = 0, 
         </div>
         {cargandoMovimientos ? (
           <div className="form-loading"><span className="loader" />Cargando movimientos...</div>
-        ) : movimientosFiltrados.length === 0 ? (
+        ) : movimientosFiltrados.length === 0 && transferenciasFiltradas.length === 0 ? (
           <div className="panel-empty"><span>↕</span><p>{movimientos.length ? 'No hay movimientos que coincidan con estos filtros.' : 'Aún no tienes movimientos registrados.'}</p></div>
         ) : (
           <div className="transaction-history-list">
@@ -631,6 +737,18 @@ export default function Registro({ onGuardado, onNavigate, abrirMovimiento = 0, 
                     </button>
                   </div>
                 </div>
+              </article>
+            ))}
+            {transferenciasFiltradas.map((transferencia) => (
+              <article className="transaction-history-item transaction-transfer-item" key={`transfer-${transferencia.id}`}>
+                <span className="transaction-history-icon transaction-transfer-icon" aria-hidden="true">⇄</span>
+                <div className="transaction-history-details">
+                  <strong>Transferencia</strong>
+                  <span>{transferencia.fromFinancialAccount?.name || 'Origen'} → {transferencia.toFinancialAccount?.name || 'Destino'}</span>
+                  <small>{transferencia.description || 'Sin detalle'}</small>
+                  <small>{mostrarFechaMovimiento(transferencia.date)}</small>
+                </div>
+                <strong className="transaction-transfer-amount">{currency(transferencia.amount)}</strong>
               </article>
             ))}
             {hayMasMovimientos && (

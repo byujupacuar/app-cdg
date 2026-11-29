@@ -59,6 +59,7 @@ export default function AnalysisScreen({ token, currencyCode = 'USD' }) {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [offline, setOffline] = useState(false);
+  const [filtroCategoria, setFiltroCategoria] = useState('TODAS');
 
   const cargar = useCallback(async () => {
     setLoading(true);
@@ -89,6 +90,7 @@ export default function AnalysisScreen({ token, currencyCode = 'USD' }) {
   const movimientosGasto = movimientos.filter((item) => item.type === 'GASTO');
   const promedioGasto = movimientosGasto.length ? gastos / movimientosGasto.length : 0;
   const categorias = datos?.gastosPorCategoria || [];
+  const ingresosPorCategoria = datos?.ingresosPorCategoria || [];
   const cuentas = datos?.resumenCuentas?.cuentas || [];
   const cuentaSeleccionada = cuentas.find((cuenta) => cuenta.id === cuentaId);
   const inicioUTC = Date.parse(`${fechas.fechaInicio}T00:00:00.000Z`);
@@ -164,6 +166,10 @@ export default function AnalysisScreen({ token, currencyCode = 'USD' }) {
       { ...categoria, longitud, desplazamiento: anterior ? anterior.desplazamiento + anterior.longitud : 0 }
     ];
   }, []);
+  const totalesPorCategoria = [
+    ...(filtroCategoria !== 'INGRESOS' ? categorias.map((categoria) => ({ ...categoria, tipo: 'GASTO' })) : []),
+    ...(filtroCategoria !== 'GASTOS' ? ingresosPorCategoria.map((categoria) => ({ ...categoria, tipo: 'INGRESO' })) : [])
+  ].sort((a, b) => Number(b.monto) - Number(a.monto));
 
   return (
     <ScrollView
@@ -335,6 +341,50 @@ export default function AnalysisScreen({ token, currencyCode = 'USD' }) {
       <View style={styles.card}>
         <View style={styles.sectionRow}>
           <View>
+            <Text style={styles.eyebrow}>TOTALES DEL PERÍODO</Text>
+            <Text style={styles.cardTitle}>Por categoría</Text>
+          </View>
+        </View>
+        <View style={styles.categoryFilters}>
+          {[
+            ['TODAS', 'Todo'],
+            ['GASTOS', 'Gastos'],
+            ['INGRESOS', 'Ingresos']
+          ].map(([value, label]) => (
+            <TouchableOpacity
+              key={value}
+              style={[styles.categoryFilter, filtroCategoria === value && styles.categoryFilterActive]}
+              onPress={() => setFiltroCategoria(value)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: filtroCategoria === value }}
+            >
+              <Text style={[styles.categoryFilterText, filtroCategoria === value && styles.categoryFilterTextActive]}>{label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+        {totalesPorCategoria.length ? totalesPorCategoria.map((item) => (
+          <View key={`${item.tipo}-${item.id || item.nombre}`} style={styles.categoryTotalRow}>
+            <View style={[styles.categoryIcon, item.tipo === 'INGRESO' && styles.categoryIncomeIcon]}>
+              <Text>{item.icono || '◇'}</Text>
+            </View>
+            <View style={styles.categoryTotalDetails}>
+              <Text style={styles.categoryName} numberOfLines={1}>{item.nombre}</Text>
+              <Text style={[styles.categoryTotalType, item.tipo === 'INGRESO' && styles.categoryIncomeText]}>
+                {item.tipo === 'INGRESO' ? 'Ingreso' : 'Gasto'}
+              </Text>
+            </View>
+            <Text style={[styles.categoryAmount, item.tipo === 'INGRESO' && styles.categoryIncomeText]}>{moneda(item.monto)}</Text>
+          </View>
+        )) : (
+          <Text style={styles.empty}>
+            No hay {filtroCategoria === 'GASTOS' ? 'gastos' : filtroCategoria === 'INGRESOS' ? 'ingresos' : 'movimientos'} por categoría en este período.
+          </Text>
+        )}
+      </View>
+
+      <View style={styles.card}>
+        <View style={styles.sectionRow}>
+          <View>
             <Text style={styles.eyebrow}>ACTIVIDAD</Text>
             <Text style={styles.cardTitle}>Movimientos del período</Text>
           </View>
@@ -429,6 +479,16 @@ const styles = StyleSheet.create({
   categoryIcon: { width: 30, height: 30, borderRadius: 10, backgroundColor: colors.blue50, alignItems: 'center', justifyContent: 'center', marginRight: 8 },
   categoryName: { color: colors.ink, flexShrink: 1, fontSize: 13, fontWeight: '700' },
   categoryAmount: { color: colors.ink, fontSize: 13, fontWeight: '800' },
+  categoryFilters: { backgroundColor: colors.canvas, borderRadius: 9, flexDirection: 'row', gap: 4, marginBottom: 8, padding: 4 },
+  categoryFilter: { alignItems: 'center', borderRadius: 7, flex: 1, justifyContent: 'center', minHeight: 34 },
+  categoryFilterActive: { backgroundColor: colors.white, elevation: 1 },
+  categoryFilterText: { color: colors.muted, fontSize: 11, fontWeight: '700' },
+  categoryFilterTextActive: { color: colors.blue700 },
+  categoryTotalRow: { alignItems: 'center', borderTopColor: colors.line, borderTopWidth: 1, flexDirection: 'row', gap: 9, minHeight: 54, paddingVertical: 7 },
+  categoryIncomeIcon: { backgroundColor: colors.emerald100 },
+  categoryTotalDetails: { flex: 1, minWidth: 0 },
+  categoryTotalType: { color: colors.red, fontSize: 10, fontWeight: '700', marginTop: 2 },
+  categoryIncomeText: { color: colors.emerald700 },
   progressTrack: { height: 7, backgroundColor: '#eaf0f7', borderRadius: 5, overflow: 'hidden', marginTop: 8 },
   categoryProgress: { height: '100%', backgroundColor: colors.emerald700, borderRadius: 5 },
   categoryPercent: { color: colors.muted, fontSize: 11, textAlign: 'right', marginTop: 5 },

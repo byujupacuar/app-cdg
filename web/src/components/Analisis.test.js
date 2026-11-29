@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import Analisis from './Analisis';
 import { exportarMovimientosCSV, obtenerDashboard } from '../services/api';
 
@@ -73,6 +73,9 @@ describe('Analisis', () => {
       ],
       gastosPorCategoria: [
         { id: 'food', nombre: 'Alimentación', icono: '🍎', monto: 90, porcentaje: 100 }
+      ],
+      ingresosPorCategoria: [
+        { id: 'salary', nombre: 'Salario', icono: '💼', monto: 120, porcentaje: 100 }
       ]
     });
 
@@ -86,7 +89,12 @@ describe('Analisis', () => {
     expect(categoryChart).toBeEmptyDOMElement();
     expect(categoryChart.nextElementSibling).toHaveClass('analysis-category-total');
     expect(categoryChart.nextElementSibling).toHaveTextContent('Total de gastos');
-    expect(screen.getByText(/Alimentación/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Alimentación/)).toHaveLength(2);
+    const categoryTotals = screen.getByRole('heading', { name: 'Por categoría' }).closest('article');
+    expect(within(categoryTotals).getByText('Salario')).toBeInTheDocument();
+    fireEvent.click(within(categoryTotals).getByRole('button', { name: 'Ingresos' }));
+    expect(within(categoryTotals).getByText('Salario')).toBeInTheDocument();
+    expect(within(categoryTotals).queryByText('Alimentación')).not.toBeInTheDocument();
     expect(screen.queryByText('Patrimonio neto actual')).not.toBeInTheDocument();
   });
 });

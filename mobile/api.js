@@ -147,6 +147,27 @@ const combinarMovimientosPendientes = async (movimientosRemotos, mutaciones) => 
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 };
 
+const agruparCategorias = (movimientos, tipo, total) => {
+  const categorias = new Map();
+  movimientos.filter((item) => item.type === tipo).forEach((item) => {
+    const id = item.category?.id || item.category?.name || 'general';
+    const categoria = categorias.get(id) || {
+      id,
+      nombre: item.category?.name || 'General',
+      icono: item.category?.icon || '🏷️',
+      monto: 0
+    };
+    categoria.monto += Number(item.amount || 0);
+    categorias.set(id, categoria);
+  });
+  return Array.from(categorias.values())
+    .map((categoria) => ({
+      ...categoria,
+      porcentaje: total > 0 ? (categoria.monto / total) * 100 : 0
+    }))
+    .sort((a, b) => b.monto - a.monto);
+};
+
 const guardarMovimientoLocal = async (id, datos, action) => {
   const movimientos = (await cacheGet('transactions')) || [];
   const anterior = movimientos.find((movimiento) => movimiento.id === id);
@@ -241,24 +262,8 @@ const guardarMovimientoLocal = async (id, datos, action) => {
   const totalGastos = movimientosMes
     .filter((item) => item.type === 'GASTO')
     .reduce((total, item) => total + Number(item.amount || 0), 0);
-  const gastosPorCategoriaMap = new Map();
-  movimientosMes.filter((item) => item.type === 'GASTO').forEach((item) => {
-    const idCategoria = item.category?.id || item.category?.name || 'general';
-    const actual = gastosPorCategoriaMap.get(idCategoria) || {
-      id: idCategoria,
-      nombre: item.category?.name || 'General',
-      icono: item.category?.icon || '🏷️',
-      monto: 0
-    };
-    actual.monto += Number(item.amount || 0);
-    gastosPorCategoriaMap.set(idCategoria, actual);
-  });
-  const gastosPorCategoria = Array.from(gastosPorCategoriaMap.values())
-    .map((item) => ({
-      ...item,
-      porcentaje: totalGastos > 0 ? (item.monto / totalGastos) * 100 : 0
-    }))
-    .sort((a, b) => b.monto - a.monto);
+  const gastosPorCategoria = agruparCategorias(movimientosMes, 'GASTO', totalGastos);
+  const ingresosPorCategoria = agruparCategorias(movimientosMes, 'INGRESO', totalIngresos);
 
   await cacheSet('dashboard', {
     ...dashboard,
@@ -270,6 +275,7 @@ const guardarMovimientoLocal = async (id, datos, action) => {
       totalMovimientos: movimientosMes.length
     },
     gastosPorCategoria,
+    ingresosPorCategoria,
     ultimosMovimientos: actualizados.slice(0, 10)
   });
 };
@@ -288,24 +294,8 @@ const resumirAnalisisMovimientos = (movimientos, parametros) => {
   const gastos = filtrados
     .filter((movimiento) => movimiento.type === 'GASTO')
     .reduce((total, movimiento) => total + Number(movimiento.amount || 0), 0);
-  const categoriasMap = new Map();
-  filtrados.filter((movimiento) => movimiento.type === 'GASTO').forEach((movimiento) => {
-    const id = movimiento.category?.id || movimiento.category?.name || 'general';
-    const categoria = categoriasMap.get(id) || {
-      id,
-      nombre: movimiento.category?.name || 'General',
-      icono: movimiento.category?.icon || '🏷️',
-      monto: 0
-    };
-    categoria.monto += Number(movimiento.amount || 0);
-    categoriasMap.set(id, categoria);
-  });
-  const gastosPorCategoria = Array.from(categoriasMap.values())
-    .map((categoria) => ({
-      ...categoria,
-      porcentaje: gastos > 0 ? categoria.monto / gastos * 100 : 0
-    }))
-    .sort((a, b) => b.monto - a.monto);
+  const gastosPorCategoria = agruparCategorias(filtrados, 'GASTO', gastos);
+  const ingresosPorCategoria = agruparCategorias(filtrados, 'INGRESO', ingresos);
   return {
     resumen: {
       totalIngresos: ingresos,
@@ -315,6 +305,7 @@ const resumirAnalisisMovimientos = (movimientos, parametros) => {
     },
     periodo: { fechaInicio: dateFrom, fechaFin: dateTo },
     gastosPorCategoria,
+    ingresosPorCategoria,
     ultimosMovimientos: filtrados
   };
 };

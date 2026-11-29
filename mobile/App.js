@@ -249,6 +249,7 @@ function AppContent() {
           tabBarIcon: ({ color, size }) => {
             const icons = {
               Inicio: '⌂',
+              Movimientos: '↕',
               Presupuestos: '◔',
               Reportes: '▥',
               Préstamos: '↗',
@@ -301,6 +302,9 @@ function AppContent() {
           <Tab.Screen name="Inicio" options={{ tabBarLabel: 'Inicio' }}>
             {(props) => <DashboardScreen {...props} token={token} usuario={usuario} currencyCode={currencyCode} />}
           </Tab.Screen>
+          <Tab.Screen name="Movimientos" options={{ tabBarLabel: 'Movim.' }}>
+            {(props) => <RegistroScreen {...props} token={token} currencyCode={currencyCode} />}
+          </Tab.Screen>
           <Tab.Screen name="Presupuestos">
             {(props) => <PresupuestosScreen {...props} token={token} currencyCode={currencyCode} />}
           </Tab.Screen>
@@ -312,9 +316,6 @@ function AppContent() {
           </Tab.Screen>
           <Tab.Screen name="Ajustes" options={{ tabBarLabel: 'Ajustes' }}>
             {(props) => <PerfilScreen {...props} usuario={usuario} currencyCode={currencyCode} onCurrencyChange={guardarMoneda} onLogout={handleLogout} />}
-          </Tab.Screen>
-          <Tab.Screen name="Movimientos" options={{ tabBarButton: () => null }}>
-            {(props) => <RegistroScreen {...props} token={token} currencyCode={currencyCode} />}
           </Tab.Screen>
         </Tab.Navigator>
         <TouchableOpacity

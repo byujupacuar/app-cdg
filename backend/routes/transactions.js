@@ -527,30 +527,40 @@ router.get('/dashboard', autenticarToken, async (req, res) => {
     const totalGastos = gastosAgregados._sum.amount || 0;
     const balanceTotal = totalIngresos - totalGastos;
 
-    // 3. Desglose de Gastos por Categoría para el gráfico
-    const gastosPorCategoriaGroup = await prisma.transaction.groupBy({
-      by: ['categoryId'],
-      _sum: { amount: true },
-      where: { ...filtroMovimientos, type: 'GASTO' },
-      orderBy: { _sum: { amount: 'desc' } }
-    });
+    const [gastosPorCategoriaGroup, ingresosPorCategoriaGroup] = await Promise.all([
+      prisma.transaction.groupBy({
+        by: ['categoryId'],
+        _sum: { amount: true },
+        where: { ...filtroMovimientos, type: 'GASTO' },
+        orderBy: { _sum: { amount: 'desc' } }
+      }),
+      prisma.transaction.groupBy({
+        by: ['categoryId'],
+        _sum: { amount: true },
+        where: { ...filtroMovimientos, type: 'INGRESO' },
+        orderBy: { _sum: { amount: 'desc' } }
+      })
+    ]);
 
-    // Mapear con datos de categoría (Nombre e Ícono)
-    const categoriasConDetalle = await Promise.all(
-      gastosPorCategoriaGroup.map(async (item) => {
-        const cat = await prisma.category.findUnique({ where: { id: item.categoryId } });
+    const mapearCategorias = async (grupos, total) => Promise.all(
+      grupos.map(async (item) => {
+        const cat = item.categoryId
+          ? await prisma.category.findUnique({ where: { id: item.categoryId } })
+          : null;
         const monto = item._sum.amount || 0;
-        const porcentaje = totalGastos > 0 ? (monto / totalGastos) * 100 : 0;
-
         return {
-          id: item.categoryId,
+          id: item.categoryId || 'general',
           nombre: cat ? cat.name : 'General',
           icono: cat ? cat.icon : '🏷️',
           monto,
-          porcentaje
+          porcentaje: total > 0 ? (monto / total) * 100 : 0
         };
       })
     );
+    const [gastosPorCategoria, ingresosPorCategoria] = await Promise.all([
+      mapearCategorias(gastosPorCategoriaGroup, totalGastos),
+      mapearCategorias(ingresosPorCategoriaGroup, totalIngresos)
+    ]);
 
     // 4. Movimientos más recientes dentro del rango consultado
     const ultimosMovimientos = await prisma.transaction.findMany({
@@ -575,7 +585,8 @@ router.get('/dashboard', autenticarToken, async (req, res) => {
         fechaInicio: fechaInicio || new Date(inicioMes.getTime() - inicioMes.getTimezoneOffset() * 60000).toISOString().slice(0, 10),
         fechaFin: fechaFin || new Date(finMes.getTime() - finMes.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
       },
-      gastosPorCategoria: categoriasConDetalle,
+      gastosPorCategoria,
+      ingresosPorCategoria,
       ultimosMovimientos,
       resumenCuentas
     });

@@ -50,6 +50,7 @@ export default function Analisis({ refreshKey, onNavigate, currencyCode = 'USD' 
   const [hasta, setHasta] = useState(inicial.fechaFin);
   const [mesSeleccionado, setMesSeleccionado] = useState(fechaLocal(new Date()).slice(0, 7));
   const [modoPeriodo, setModoPeriodo] = useState('fechas');
+  const [filtroCategorias, setFiltroCategorias] = useState('TODAS');
   const [rango, setRango] = useState(inicial);
   const [presetActivo, setPresetActivo] = useState('30dias');
   const [datos, setDatos] = useState(null);
@@ -154,6 +155,7 @@ export default function Analisis({ refreshKey, onNavigate, currencyCode = 'USD' 
   const gastos = Number(resumen.totalGastos) || 0;
   const movimientos = datos?.ultimosMovimientos || [];
   const categorias = datos?.gastosPorCategoria || [];
+  const ingresosPorCategoria = datos?.ingresosPorCategoria || [];
   const totalMovimientos = Number(resumen.totalMovimientos) || 0;
   const cuentas = datos?.resumenCuentas?.cuentas || [];
   const cuentaSeleccionada = cuentas.find((cuenta) => cuenta.id === cuentaId);
@@ -194,6 +196,10 @@ export default function Analisis({ refreshKey, onNavigate, currencyCode = 'USD' 
       color: coloresGrafico[5]
     });
   }
+  const totalesPorCategoria = [
+    ...(filtroCategorias !== 'INGRESOS' ? categorias.map((categoria) => ({ ...categoria, tipo: 'GASTO' })) : []),
+    ...(filtroCategorias !== 'GASTOS' ? ingresosPorCategoria.map((categoria) => ({ ...categoria, tipo: 'INGRESO' })) : [])
+  ].sort((a, b) => Number(b.monto) - Number(a.monto));
   let inicioPorcentaje = 0;
   const segmentos = categoriasVisibles.map((categoria) => {
     const inicio = inicioPorcentaje;
@@ -502,6 +508,52 @@ export default function Analisis({ refreshKey, onNavigate, currencyCode = 'USD' 
                     <p className="analysis-more-movements">Mostrando los últimos {movimientos.length} de {totalMovimientos} movimientos.</p>
                   )}
                 </>
+              )}
+            </article>
+
+            <article className="panel-card analysis-category-totals-panel">
+              <div className="panel-heading">
+                <div>
+                  <span className="panel-kicker">TOTALES DEL PERÍODO</span>
+                  <h2>Por categoría</h2>
+                </div>
+              </div>
+              <div className="analysis-category-filters" role="group" aria-label="Filtrar totales por categoría">
+                {[
+                  ['TODAS', 'Todo'],
+                  ['GASTOS', 'Gastos'],
+                  ['INGRESOS', 'Ingresos']
+                ].map(([value, label]) => (
+                  <button
+                    type="button"
+                    key={value}
+                    className={filtroCategorias === value ? 'is-active' : ''}
+                    onClick={() => setFiltroCategorias(value)}
+                    aria-pressed={filtroCategorias === value}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {totalesPorCategoria.length ? (
+                <div className="analysis-category-totals-list">
+                  {totalesPorCategoria.map((category) => (
+                    <div className="analysis-category-total-row" key={`${category.tipo}-${category.id}`}>
+                      <span className="analysis-category-total-icon">{category.icono || '◇'}</span>
+                      <span className="analysis-category-total-name">
+                        <strong>{category.nombre}</strong>
+                        <small className={category.tipo === 'INGRESO' ? 'is-income' : 'is-expense'}>
+                          {category.tipo === 'INGRESO' ? 'Ingreso' : 'Gasto'}
+                        </small>
+                      </span>
+                      <strong className={category.tipo === 'INGRESO' ? 'amount-positive' : 'amount-negative'}>
+                        {currency(category.monto)}
+                      </strong>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="panel-empty"><span>◌</span><p>No hay totales por categoría para este período.</p></div>
               )}
             </article>
           </section>
