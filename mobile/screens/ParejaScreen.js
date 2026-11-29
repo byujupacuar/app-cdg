@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { 
   View, Text, StyleSheet, ScrollView, TouchableOpacity, 
-  TextInput, Alert, ActivityIndicator, RefreshControl 
+  Alert, ActivityIndicator, RefreshControl
 } from 'react-native';
 import { obtenerMiCuenta, invitarPareja } from '../api';
 import { colors } from '../theme';
+import FormTextInput from '../components/FormTextInput';
 
 export default function ParejaScreen({ token, onLogout }) {
   const [loading, setLoading] = useState(true);
@@ -100,7 +101,7 @@ export default function ParejaScreen({ token, onLogout }) {
           Ingresa el correo electrónico con el que tu pareja se registró en Nivia para unificar sus finanzas:
         </Text>
 
-        <TextInput 
+        <FormTextInput
           style={styles.input} 
           placeholder="correo.pareja@ejemplo.com" 
           keyboardType="email-address"

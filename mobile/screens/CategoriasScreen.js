@@ -4,7 +4,6 @@ import {
   Text, 
   StyleSheet, 
   ScrollView, 
-  TextInput, 
   TouchableOpacity, 
   Alert, 
   ActivityIndicator, 
@@ -19,6 +18,7 @@ import {
   eliminarCategoria 
 } from '../api';
 import { colors } from '../theme';
+import FormTextInput from '../components/FormTextInput';
 import { formatCurrency } from '../currency';
 
 export default function CategoriasScreen({ token, currencyCode = 'USD' }) {
@@ -159,12 +159,12 @@ export default function CategoriasScreen({ token, currencyCode = 'USD' }) {
           <Text style={styles.subtitulo}>Tus gastos agrupados por categoría</Text>
         </View>
 
-        <TextInput
+        <FormTextInput
           style={styles.searchInput}
           value={busqueda}
           onChangeText={setBusqueda}
           placeholder="Buscar categoría"
-          placeholderTextColor={colors.muted}
+          placeholderTextColor={colors.placeholder}
         />
 
         {categoriasVisibles.length === 0 ? (
@@ -236,7 +236,7 @@ export default function CategoriasScreen({ token, currencyCode = 'USD' }) {
             </Text>
 
             <Text style={styles.label}>Ícono Emoji:</Text>
-            <TextInput 
+            <FormTextInput
               style={styles.inputEmoji} 
               placeholder="Ej. 🍔, 🏠, 🚗" 
               value={icono} 
@@ -245,7 +245,7 @@ export default function CategoriasScreen({ token, currencyCode = 'USD' }) {
             />
 
             <Text style={styles.label}>Nombre:</Text>
-            <TextInput 
+            <FormTextInput
               style={styles.input} 
               placeholder="Nombre de categoría" 
               value={nombre} 

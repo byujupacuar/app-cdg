@@ -5,7 +5,6 @@ import {
   StyleSheet, 
   ScrollView, 
   TouchableOpacity, 
-  TextInput, 
   Modal, 
   Alert, 
   ActivityIndicator, 
@@ -14,6 +13,7 @@ import {
 import { obtenerPresupuestos, obtenerCategorias, guardarPresupuesto } from '../api';
 import { colors } from '../theme';
 import { formatCurrency } from '../currency';
+import FormTextInput from '../components/FormTextInput';
 
 export default function PresupuestosScreen({ token, currencyCode = 'USD' }) {
   const moneda = (valor) => formatCurrency(valor, currencyCode);
@@ -197,7 +197,7 @@ export default function PresupuestosScreen({ token, currencyCode = 'USD' }) {
             )}
 
             <Text style={styles.label}>Monto Límite ({currencyCode}):</Text>
-            <TextInput 
+            <FormTextInput
               style={styles.input} 
               placeholder="0.00" 
               keyboardType="numeric" 

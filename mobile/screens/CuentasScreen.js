@@ -7,7 +7,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View
 } from 'react-native';
@@ -22,6 +21,7 @@ import {
   obtenerTransferencias
 } from '../api';
 import { colors } from '../theme';
+import FormTextInput from '../components/FormTextInput';
 import { formatCurrency } from '../currency';
 
 const tipos = [
@@ -366,7 +366,7 @@ export default function CuentasScreen({ token, currencyCode = 'USD' }) {
             {cuentaEditando === cuenta.id && (
               <View style={styles.ajusteSaldo}>
                 <Text style={styles.label}>Nombre</Text>
-                <TextInput style={styles.input} value={nombreEditado} onChangeText={setNombreEditado} maxLength={60} />
+                <FormTextInput style={styles.input} value={nombreEditado} onChangeText={setNombreEditado} maxLength={60} />
                 <Text style={styles.label}>Tipo</Text>
                 {cuenta.type === 'DEBITO' ? (
                   <Text style={styles.textoAyuda}>El tipo de una tarjeta de débito vinculada no se puede cambiar.</Text>
@@ -397,7 +397,7 @@ export default function CuentasScreen({ token, currencyCode = 'USD' }) {
               <View style={styles.ajusteSaldo}>
                 <Text style={styles.label}>{cuenta.esCredito ? 'Deuda actual' : 'Saldo actual'} ({currencyCode})</Text>
                 <Text style={styles.textoAyuda}>El ajuste no modifica tus movimientos anteriores.</Text>
-                <TextInput style={styles.input} value={saldoAjustado} onChangeText={setSaldoAjustado} keyboardType="decimal-pad" />
+                <FormTextInput style={styles.input} value={saldoAjustado} onChangeText={setSaldoAjustado} keyboardType="decimal-pad" />
                 <View style={styles.botonesAjuste}>
                   <TouchableOpacity style={styles.boton} onPress={() => handleAjustarSaldo(cuenta)} disabled={guardando}>
                     <Text style={styles.botonTexto}>Guardar saldo</Text>
@@ -415,7 +415,7 @@ export default function CuentasScreen({ token, currencyCode = 'USD' }) {
       <View style={styles.card}>
         <Text style={styles.tituloSeccion}>Añadir cuenta</Text>
         <Text style={styles.label}>Nombre</Text>
-        <TextInput style={styles.input} value={nombre} onChangeText={setNombre} placeholder="Ej. Banco principal" maxLength={60} />
+        <FormTextInput style={styles.input} value={nombre} onChangeText={setNombre} placeholder="Ej. Banco principal" maxLength={60} />
         <Text style={styles.label}>Tipo</Text>
         <View style={styles.opcionesCuentas}>
           {tipos.map((item) => (
@@ -431,7 +431,7 @@ export default function CuentasScreen({ token, currencyCode = 'USD' }) {
         {tipo === 'OTRO' && (
           <>
             <Text style={styles.label}>Tipo personalizado</Text>
-            <TextInput style={styles.input} value={tipoPersonalizado} onChangeText={setTipoPersonalizado} placeholder="Ej. Billetera digital" maxLength={30} />
+            <FormTextInput style={styles.input} value={tipoPersonalizado} onChangeText={setTipoPersonalizado} placeholder="Ej. Billetera digital" maxLength={30} />
             <Text style={styles.textoAyuda}>Puedes añadir billeteras digitales u otras cuentas.</Text>
           </>
         )}
@@ -446,7 +446,7 @@ export default function CuentasScreen({ token, currencyCode = 'USD' }) {
         ) : (
           <>
             <Text style={styles.label}>{tipo === 'CREDITO' ? 'Deuda actual al añadirla' : 'Saldo actual al añadirla'} ({currencyCode})</Text>
-            <TextInput style={styles.input} value={saldoInicial} onChangeText={setSaldoInicial} keyboardType="decimal-pad" />
+            <FormTextInput style={styles.input} value={saldoInicial} onChangeText={setSaldoInicial} keyboardType="decimal-pad" />
             <Text style={styles.textoAyuda}>
               {tipo === 'CREDITO'
                 ? 'Escribe cuánto debes hoy. Las compras aumentan la deuda y los pagos la reducen.'
@@ -473,9 +473,9 @@ export default function CuentasScreen({ token, currencyCode = 'USD' }) {
             <Text style={styles.label}>Hacia</Text>
             {renderAccountChoices(destino, setDestino, origen)}
             <Text style={styles.label}>Monto</Text>
-            <TextInput style={styles.input} value={montoTransferencia} onChangeText={setMontoTransferencia} keyboardType="decimal-pad" placeholder="0.00" />
+            <FormTextInput style={styles.input} value={montoTransferencia} onChangeText={setMontoTransferencia} keyboardType="decimal-pad" placeholder="0.00" />
             <Text style={styles.label}>Detalle (opcional)</Text>
-            <TextInput style={styles.input} value={detalleTransferencia} onChangeText={setDetalleTransferencia} maxLength={120} placeholder="Ej. Retiro de efectivo" />
+            <FormTextInput style={styles.input} value={detalleTransferencia} onChangeText={setDetalleTransferencia} maxLength={120} placeholder="Ej. Retiro de efectivo" />
             <Text style={styles.textoAyuda}>No se contará como ingreso ni gasto.</Text>
             <TouchableOpacity style={styles.boton} onPress={handleTransferencia} disabled={guardando}>
               {guardando ? <ActivityIndicator color={colors.white} /> : <Text style={styles.botonTexto}>Registrar transferencia</Text>}

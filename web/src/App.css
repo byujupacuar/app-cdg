@@ -768,6 +768,7 @@ button { color: inherit; }
 .recent-expense, .history-expense { background: #fff1f0; }
 .recent-income, .history-income { background: #ecfdf5; }
 .dashboard-cta { background: #eff6ff; border-color: #e1ebff; border-radius: 15px; }
+
 .dashboard-cta h2 { color: #172033; }
 .analysis-intro {
   background: linear-gradient(110deg, #eff6ff, #f8faff);
@@ -1117,3 +1118,34 @@ button { color: inherit; }
 @media (max-width: 760px) {
   .transaction-form-card.is-modal { max-height: calc(100vh - 24px); width: calc(100vw - 24px); }
 }
+
+:root:not([data-theme="dark"]) input,
+:root:not([data-theme="dark"]) select,
+:root:not([data-theme="dark"]) textarea {
+  background-color: #fff;
+  border-color: #8290a5;
+  color: #172033;
+}
+:root:not([data-theme="dark"]) .amount-field input,
+:root:not([data-theme="dark"]) .budget-amount-field input { background-color: transparent; }
+:root:not([data-theme="dark"]) input::placeholder,
+:root:not([data-theme="dark"]) textarea::placeholder { color: #526179; opacity: 1; }
+
+:root[data-theme="dark"] input:not([type="checkbox"]),
+:root[data-theme="dark"] select:not([multiple]),
+:root[data-theme="dark"] textarea:not([readonly]) {
+  background-color: #1e293b;
+  border-color: #8290a5;
+  color: #f1f5f9;
+}
+:root[data-theme="dark"] .amount-field input,
+:root[data-theme="dark"] .budget-amount-field input { background-color: transparent; }
+:root[data-theme="dark"] .amount-field,
+:root[data-theme="dark"] .budget-amount-field {
+  background-color: #1e293b;
+  border-color: #8290a5;
+  color: #f1f5f9;
+}
+:root[data-theme="dark"] input:not([type="checkbox"])::placeholder,
+:root[data-theme="dark"] textarea:not([readonly])::placeholder { color: #b8c4d4; opacity: 1; }
+:root[data-theme="dark"] label { color: #f1f5f9; }

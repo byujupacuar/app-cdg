@@ -3,7 +3,6 @@ import {
   View, 
   Text, 
   Image,
-  TextInput, 
   TouchableOpacity, 
   StyleSheet, 
   Alert, 
@@ -13,6 +12,7 @@ import {
 } from 'react-native';
 import { registrarUsuario, iniciarSesion, loginConGoogleApi } from '../api';
 import { colors } from '../theme';
+import FormTextInput from '../components/FormTextInput';
 
 export default function AuthScreen({ onLoginSuccess }) {
   const [modoRegistro, setModoRegistro] = useState(false);
@@ -105,29 +105,29 @@ export default function AuthScreen({ onLoginSuccess }) {
           </View>
 
           {modoRegistro && (
-            <TextInput
+            <FormTextInput
               style={styles.input}
               placeholder="Nombre completo"
-              placeholderTextColor="#a1aaa4"
+              placeholderTextColor={colors.placeholder}
               value={name}
               onChangeText={setName}
             />
           )}
 
-          <TextInput
+          <FormTextInput
             style={styles.input}
             placeholder="Correo electrónico"
-            placeholderTextColor="#a1aaa4"
+            placeholderTextColor={colors.placeholder}
             keyboardType="email-address"
             autoCapitalize="none"
             value={email}
             onChangeText={setEmail}
           />
 
-          <TextInput
+          <FormTextInput
             style={styles.input}
             placeholder="Contraseña"
-            placeholderTextColor="#a1aaa4"
+            placeholderTextColor={colors.placeholder}
             secureTextEntry
             value={password}
             onChangeText={setPassword}

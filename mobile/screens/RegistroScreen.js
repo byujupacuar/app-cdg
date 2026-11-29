@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useRef } from 'react';
 import { 
-  View, Text, StyleSheet, TextInput, TouchableOpacity, 
+  View, Text, StyleSheet, TouchableOpacity,
   ScrollView, Alert, ActivityIndicator, KeyboardAvoidingView, Platform, Share, Modal
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
@@ -17,6 +17,7 @@ import {
 } from '../api';
 import { colors } from '../theme';
 import { formatCurrency } from '../currency';
+import FormTextInput from '../components/FormTextInput';
 
 const fechaActualLocal = () => {
   const hoy = new Date();
@@ -464,12 +465,12 @@ export default function RegistroScreen({ token, navigation, route, currencyCode 
         )}
       </View>
 
-      <TextInput
+      <FormTextInput
         style={styles.searchInput}
         value={busqueda}
         onChangeText={setBusqueda}
         placeholder="Buscar por detalle, categoría o cuenta"
-        placeholderTextColor={colors.muted}
+        placeholderTextColor={colors.placeholder}
         accessibilityLabel="Buscar movimientos"
       />
       <View style={styles.filtersRow}>
@@ -522,7 +523,7 @@ export default function RegistroScreen({ token, navigation, route, currencyCode 
 
       {/* Input de Monto */}
       <Text style={styles.label}>Monto ({currencyCode}):</Text>
-      <TextInput 
+      <FormTextInput
         style={styles.inputMonto} 
         placeholder="0.00" 
         keyboardType="numeric" 
@@ -602,7 +603,7 @@ export default function RegistroScreen({ token, navigation, route, currencyCode 
 
       {/* Detalle / Descripción */}
       <Text style={styles.label}>Detalle <Text style={styles.labelOptional}>(opcional)</Text></Text>
-      <TextInput 
+      <FormTextInput
         style={styles.inputDetalle} 
         placeholder="Ej. Almuerzo trabajo, Pago sueldo..." 
         value={descripcion} 
@@ -750,7 +751,7 @@ const styles = StyleSheet.create({
   txtTipo: { fontSize: 15, fontWeight: '700', color: colors.muted },
   txtActivo: { color: colors.blue700 },
   label: { fontSize: 13, fontWeight: '700', color: '#5f6d64', marginBottom: 7, marginTop: 10 },
-  fechaInput: { minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.white, borderColor: colors.line, borderWidth: 1, borderRadius: 10, paddingHorizontal: 13, marginBottom: 8 },
+  fechaInput: { minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.white, borderColor: colors.inputBorder, borderWidth: 1, borderRadius: 10, paddingHorizontal: 13, marginBottom: 8 },
   fechaTexto: { color: colors.ink, fontSize: 16 },
   fechaIcono: { color: colors.blue700, fontSize: 19 },
   fechaModalOverlay: { flex: 1, justifyContent: 'center', padding: 20, backgroundColor: 'rgba(0,0,0,0.35)' },

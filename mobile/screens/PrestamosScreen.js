@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { 
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  TextInput, Modal, Alert, ActivityIndicator, RefreshControl,
+  Modal, Alert, ActivityIndicator, RefreshControl,
   KeyboardAvoidingView, Platform
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -17,6 +17,7 @@ import {
 } from '../api';
 import { colors } from '../theme';
 import { formatCurrency } from '../currency';
+import FormTextInput from '../components/FormTextInput';
 
 const fechaHoy = () => {
   const hoy = new Date();
@@ -588,7 +589,7 @@ export default function PrestamosScreen({ token, currencyCode = 'USD' }) {
             </View>
 
             <Text style={styles.label}>Contacto / Persona:</Text>
-            <TextInput 
+            <FormTextInput
               style={styles.input} 
               placeholder="Ej. Carlos Mendoza, Banco X" 
               value={contacto} 
@@ -596,7 +597,7 @@ export default function PrestamosScreen({ token, currencyCode = 'USD' }) {
             />
 
             <Text style={styles.label}>Monto Total ({currencyCode}):</Text>
-            <TextInput 
+            <FormTextInput
               style={styles.input} 
               placeholder="0.00" 
               keyboardType="numeric" 
@@ -634,7 +635,7 @@ export default function PrestamosScreen({ token, currencyCode = 'USD' }) {
                   placeholder="Fecha de cuota"
                   fieldStyle={styles.cuotaFecha}
                 />
-                <TextInput
+                <FormTextInput
                   style={[styles.input, styles.cuotaMontoInput]}
                   placeholder="Monto"
                   keyboardType="numeric"
@@ -693,7 +694,7 @@ export default function PrestamosScreen({ token, currencyCode = 'USD' }) {
                     placeholder="Fecha de cuota"
                     fieldStyle={styles.cuotaFecha}
                   />
-                  <TextInput
+                  <FormTextInput
                     style={[styles.input, styles.cuotaMontoInput]}
                     placeholder="Monto"
                     keyboardType="numeric"
@@ -737,7 +738,7 @@ export default function PrestamosScreen({ token, currencyCode = 'USD' }) {
             <Text style={styles.subtextModal}>Saldo Pendiente: {moneda(prestamoSeleccionado?.dueAmount)}</Text>
 
             <Text style={styles.label}>Monto a Abonar ({currencyCode}):</Text>
-            <TextInput 
+            <FormTextInput
               style={styles.input} 
               placeholder="0.00" 
               keyboardType="numeric" 
@@ -786,7 +787,7 @@ export default function PrestamosScreen({ token, currencyCode = 'USD' }) {
           <View style={styles.modalContent}>
             <Text style={styles.modalTitulo}>Editar pago</Text>
             <Text style={styles.label}>Monto del pago ({currencyCode}):</Text>
-            <TextInput
+            <FormTextInput
               style={styles.input}
               keyboardType="numeric"
               value={montoPagoEditado}
@@ -900,7 +901,7 @@ const styles = StyleSheet.create({
   modalTitulo: { fontSize: 20, fontWeight: '700', color: colors.green950, marginBottom: 14 },
   subtextModal: { color: colors.muted, marginBottom: 14, fontSize: 13 },
   label: { fontSize: 13, fontWeight: '700', color: '#5f6d64', marginBottom: 7 },
-  input: { backgroundColor: '#fbfcfb', borderColor: colors.line, borderWidth: 1, padding: 12, borderRadius: 9, fontSize: 16, marginBottom: 14 },
+  input: { backgroundColor: '#fbfcfb', borderColor: colors.inputBorder, borderWidth: 1, padding: 12, borderRadius: 9, fontSize: 16, marginBottom: 14 },
   tipoSelectorModal: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 15 },
   btnTipoModal: { flex: 1, padding: 11, borderRadius: 9, backgroundColor: '#9aa69f', alignItems: 'center', marginHorizontal: 4 },
   txtTipoModal: { color: '#ffffff', fontWeight: 'bold', fontSize: 13 },
