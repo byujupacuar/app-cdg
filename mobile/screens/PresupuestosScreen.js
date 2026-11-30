@@ -212,10 +212,18 @@ export default function PresupuestosScreen({ token, currencyCode = 'USD' }) {
           <Text style={styles.subtitulo}>Controla tus límites de gasto</Text>
         </View>
 
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={styles.addBudgetButton}
+          onPress={abrirModalPresupuesto}
+        >
+          <Text style={styles.addBudgetButtonText}>Añadir presupuesto</Text>
+        </TouchableOpacity>
+
         {presupuestos.length === 0 ? (
           <View style={styles.vacioCard}>
             <Text style={styles.vacioTexto}>No has configurado límites de gasto.</Text>
-            <Text style={styles.vacioSubtexto}>Toca el botón + para crear tu primer presupuesto.</Text>
+            <Text style={styles.vacioSubtexto}>Usa “Añadir presupuesto” para crear el primero.</Text>
           </View>
         ) : (
           presupuestos.map((item) => {
@@ -251,11 +259,15 @@ export default function PresupuestosScreen({ token, currencyCode = 'USD' }) {
 
         <View style={styles.categoryManager}>
           <View style={styles.categoryManagerHeader}>
-            <View>
+            <View style={styles.categoryManagerHeading}>
               <Text style={styles.categoryManagerTitle}>Categorías</Text>
               <Text style={styles.categoryManagerSubtitle}>Administra ingresos y gastos por separado.</Text>
             </View>
-            <TouchableOpacity style={styles.categoryAddButton} onPress={() => abrirModalCategoria()}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={styles.categoryAddButton}
+              onPress={() => abrirModalCategoria()}
+            >
               <Text style={styles.categoryAddText}>+ Añadir</Text>
             </TouchableOpacity>
           </View>
@@ -305,11 +317,6 @@ export default function PresupuestosScreen({ token, currencyCode = 'USD' }) {
           )}
         </View>
       </ScrollView>
-
-      {/* Botón Flotante para Nuevo Presupuesto */}
-      <TouchableOpacity style={styles.fab} onPress={abrirModalPresupuesto}>
-        <Text style={styles.fabIcon}>+</Text>
-      </TouchableOpacity>
 
       {/* Modal Configurar Presupuesto */}
       <Modal visible={modalVisible} animationType="slide" transparent={true}>
@@ -429,19 +436,8 @@ const createStyles = (colors) => StyleSheet.create({
   vacioCard: { backgroundColor: colors.white, borderColor: colors.line, borderWidth: 1, padding: 22, borderRadius: 14, alignItems: 'center', marginTop: 14 },
   vacioTexto: { color: colors.green950, fontSize: 16, fontWeight: '700', textAlign: 'center' },
   vacioSubtexto: { color: colors.muted, fontSize: 13, textAlign: 'center', marginTop: 5 },
-  fab: { 
-    position: 'absolute', 
-    right: 25, 
-    bottom: 25, 
-    backgroundColor: colors.blue700,
-    width: 54, 
-    height: 54, 
-    borderRadius: 16, 
-    justifyContent: 'center', 
-    alignItems: 'center', 
-    elevation: 5 
-  },
-  fabIcon: { color: colors.white, fontSize: 31, fontWeight: '500' },
+  addBudgetButton: { alignItems: 'center', backgroundColor: colors.blue700, borderRadius: 11, justifyContent: 'center', marginBottom: 14, minHeight: 46, paddingHorizontal: 14 },
+  addBudgetButtonText: { color: colors.white, fontSize: 15, fontWeight: '800' },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(23,37,84,0.28)', justifyContent: 'center', padding: 18 },
   modalContent: { backgroundColor: colors.white, borderRadius: 17, padding: 22, borderColor: colors.line, borderWidth: 1 },
   modalTitulo: { fontSize: 20, fontWeight: '700', color: colors.green950, marginBottom: 15 },
@@ -451,10 +447,11 @@ const createStyles = (colors) => StyleSheet.create({
   categoriaOptionSeleccionada: { backgroundColor: colors.green100, borderColor: colors.green700 },
   categoriaOptionTexto: { color: colors.ink, fontSize: 15, fontWeight: '600' },
   categoryManager: { backgroundColor: colors.white, borderColor: colors.line, borderWidth: 1, borderRadius: 16, marginBottom: 20, padding: 16 },
-  categoryManagerHeader: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 },
+  categoryManagerHeader: { alignItems: 'flex-start', flexDirection: 'column', marginBottom: 12 },
+  categoryManagerHeading: { minWidth: 0, width: '100%' },
   categoryManagerTitle: { color: colors.ink, fontSize: 17, fontWeight: '800' },
   categoryManagerSubtitle: { color: colors.muted, fontSize: 12, marginTop: 3 },
-  categoryAddButton: { backgroundColor: colors.blue50, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8 },
+  categoryAddButton: { alignSelf: 'flex-start', backgroundColor: colors.blue50, borderRadius: 8, marginTop: 9, paddingHorizontal: 10, paddingVertical: 8 },
   categoryAddText: { color: colors.blue700, fontSize: 12, fontWeight: '800' },
   categoryTabs: { backgroundColor: colors.canvas, borderRadius: 9, flexDirection: 'row', marginBottom: 10, padding: 4 },
   categoryTab: { alignItems: 'center', borderRadius: 7, flex: 1, justifyContent: 'center', minHeight: 34 },

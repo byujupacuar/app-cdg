@@ -15,7 +15,7 @@ import { useTheme } from '../theme';
 import { formatCurrency } from '../currency';
 
 export default function DashboardScreen({ token, navigation, usuario, currencyCode = 'USD' }) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const moneda = (valor) => formatCurrency(valor, currencyCode);
   const [loading, setLoading] = useState(true);
@@ -112,7 +112,12 @@ export default function DashboardScreen({ token, navigation, usuario, currencyCo
           <Text style={styles.balanceLabel}>Saldo del mes</Text>
           <Text style={styles.monthTag}>{hoy.toLocaleDateString('es', { month: 'long' })}</Text>
         </View>
-        <Text style={styles.balanceAmount}>{moneda(balance)}</Text>
+        <Text style={[
+          styles.balanceAmount,
+          isDark && (balance >= 0 ? styles.positiveBalance : styles.negativeBalance)
+        ]}>
+          {moneda(balance)}
+        </Text>
         <Text style={styles.openingBalanceNote}>Saldo inicial: {moneda(saldoInicial)}</Text>
         <View style={styles.metricsRow}>
           <View style={styles.metric}>
@@ -237,6 +242,8 @@ const createStyles = (colors) => StyleSheet.create({
   balanceLabel: { color: '#dbeafe', fontSize: 15, fontWeight: '600' },
   monthTag: { color: colors.white, fontSize: 12, fontWeight: '700', textTransform: 'capitalize' },
   balanceAmount: { color: colors.white, fontSize: 38, fontWeight: '800', letterSpacing: -0.8, marginTop: 10 },
+  positiveBalance: { color: colors.emerald700 },
+  negativeBalance: { color: colors.red },
   openingBalanceNote: { color: '#dbeafe', fontSize: 12, marginTop: 4 },
   metricsRow: { flexDirection: 'row', alignItems: 'center', borderTopColor: 'rgba(255,255,255,0.24)', borderTopWidth: 1, marginTop: 18, paddingTop: 16 },
   metric: { flex: 1 },

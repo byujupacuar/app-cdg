@@ -413,7 +413,7 @@ button { color: inherit; }
 .transaction-layout { align-items: start; display: grid; gap: 17px; grid-template-columns: minmax(0, 1.4fr) minmax(230px, .6fr); }
 .transaction-form-card { padding: 25px; }
 .transaction-type-switch { background: #f5f7f5; border: 1px solid #edf0ed; border-radius: 10px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 0 22px; padding: 4px; }
-.transaction-type-switch button { background: transparent; border: 0; border-radius: 7px; color: #77847b; cursor: pointer; font-size: 12px; font-weight: 650; min-height: 39px; }
+.transaction-type-switch button { background: transparent; border: 0; border-radius: 7px; color: #77847b; cursor: pointer; font-size: 12px; font-weight: 650; min-height: 39px; white-space: nowrap; }
 .transaction-type-switch button span { font-size: 17px; margin-right: 6px; }
 .transaction-type-switch button.selected-expense { background: #fff; box-shadow: 0 2px 6px rgba(20,40,28,.07); color: var(--red); }
 .transaction-type-switch button.selected-income { background: #fff; box-shadow: 0 2px 6px rgba(20,40,28,.07); color: var(--green-800); }
