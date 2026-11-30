@@ -310,6 +310,27 @@ const resumirAnalisisMovimientos = (movimientos, parametros) => {
   };
 };
 
+const actualizarDashboardPeriodoActual = async (datos) => {
+  const movimientos = await cacheGet('transactions');
+  if (!Array.isArray(movimientos)) return datos;
+
+  const hoy = new Date();
+  const year = hoy.getFullYear();
+  const month = String(hoy.getMonth() + 1).padStart(2, '0');
+  const day = String(hoy.getDate()).padStart(2, '0');
+  const fechaFin = `${year}-${month}-${day}`;
+  const resumenPeriodo = resumirAnalisisMovimientos(movimientos, {
+    dateFrom: `${year}-${month}-01`,
+    dateTo: fechaFin
+  });
+
+  return {
+    ...datos,
+    ...resumenPeriodo,
+    ultimosMovimientos: resumenPeriodo.ultimosMovimientos.slice(0, 10)
+  };
+};
+
 const encolarMovimiento = async (id, action, data) => {
   const mutaciones = await getPendingMutations();
   const creadaPendiente = mutaciones.find((item) => item.tempId === id && item.action === 'CREATE');
@@ -789,14 +810,26 @@ export const obtenerDashboardReal = async (token) => {
     const mutaciones = await getPendingMutations();
     if (mutaciones.length) {
       const datosLocales = await cacheGet('dashboard');
-      if (datosLocales) return { exito: true, datos: datosLocales, offline: true };
+      if (datosLocales) {
+        return {
+          exito: true,
+          datos: await actualizarDashboardPeriodoActual(datosLocales),
+          offline: true
+        };
+      }
     }
     await cacheSet('dashboard', respuesta.data);
     return { exito: true, datos: respuesta.data };
   } catch (error) {
     console.error('Error al consultar Dashboard:', error.response?.data || error.message);
     const datos = await cacheGet('dashboard');
-    if (datos) return { exito: true, datos, offline: true };
+    if (datos) {
+      return {
+        exito: true,
+        datos: await actualizarDashboardPeriodoActual(datos),
+        offline: true
+      };
+    }
     return { exito: false, mensaje: 'No se pudo actualizar el balance.' };
   }
 };

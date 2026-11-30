@@ -339,6 +339,16 @@ button { color: inherit; }
 .analysis-category-heading strong { margin-left: 0; }
 .analysis-activity-panel { grid-column: auto; }
 .analysis-activity-panel .recent-item { min-height: 64px; }
+.analysis-activity-panel .recent-item {
+  display: grid;
+  grid-template-columns: 37px minmax(0, 1fr) minmax(100px, 32%);
+}
+.analysis-activity-panel .recent-item > strong {
+  flex: initial;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 
 .categories-intro { background: linear-gradient(110deg, #edf5ee, #f5f7f2); border: 1px solid #e8eee7; border-radius: 15px; margin-bottom: 18px; min-height: 128px; padding: 24px 28px; }
 .category-counts { display: flex; gap: 10px; }

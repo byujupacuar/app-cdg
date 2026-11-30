@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { 
   View, 
   Text, 
@@ -11,10 +11,12 @@ import {
   ScrollView 
 } from 'react-native';
 import { registrarUsuario, iniciarSesion, loginConGoogleApi } from '../api';
-import { colors } from '../theme';
+import { useTheme } from '../theme';
 import FormTextInput from '../components/FormTextInput';
 
 export default function AuthScreen({ onLoginSuccess }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [modoRegistro, setModoRegistro] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -155,7 +157,7 @@ export default function AuthScreen({ onLoginSuccess }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.canvas },
   scrollContainer: { flexGrow: 1, justifyContent: 'center', padding: 20 },
   card: { backgroundColor: colors.white, borderColor: colors.line, borderWidth: 1, borderRadius: 17, padding: 24, elevation: 0 },
@@ -164,7 +166,7 @@ const styles = StyleSheet.create({
   appSub: { fontSize: 13, color: colors.muted, textAlign: 'center', marginBottom: 22 },
   title: { fontSize: 19, fontWeight: '700', color: colors.green950, marginBottom: 15, textAlign: 'center' },
   btnGoogle: { 
-    backgroundColor: '#ffffff', 
+    backgroundColor: colors.white,
     borderWidth: 1, 
     borderColor: colors.line, 
     padding: 14, 
@@ -177,7 +179,7 @@ const styles = StyleSheet.create({
   dividerContainer: { flexDirection: 'row', alignItems: 'center', marginBottom: 15 },
   dividerLine: { flex: 1, height: 1, backgroundColor: colors.line },
   dividerText: { marginHorizontal: 10, color: colors.muted, fontSize: 12 },
-  input: { backgroundColor: '#fbfcfb', borderColor: colors.line, borderWidth: 1, borderRadius: 9, padding: 13, marginBottom: 11, fontSize: 16, color: colors.ink },
+  input: { backgroundColor: colors.white, borderColor: colors.line, borderWidth: 1, borderRadius: 9, padding: 13, marginBottom: 11, fontSize: 16, color: colors.ink },
   button: { backgroundColor: colors.green800, padding: 14, borderRadius: 10, alignItems: 'center', marginTop: 8 },
   buttonText: { color: colors.white, fontSize: 16, fontWeight: '700' },
   switchContainer: { marginTop: 18, alignItems: 'center' },

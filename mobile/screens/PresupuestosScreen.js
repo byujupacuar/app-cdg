@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import { 
   View, 
   Text, 
@@ -18,11 +18,13 @@ import {
   obtenerCategorias,
   guardarPresupuesto
 } from '../api';
-import { colors } from '../theme';
+import { useTheme } from '../theme';
 import { formatCurrency } from '../currency';
 import FormTextInput from '../components/FormTextInput';
 
 export default function PresupuestosScreen({ token, currencyCode = 'USD' }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const moneda = (valor) => formatCurrency(valor, currencyCode);
   const [presupuestos, setPresupuestos] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -351,7 +353,7 @@ export default function PresupuestosScreen({ token, currencyCode = 'USD' }) {
             />
 
             <TouchableOpacity 
-              style={[styles.btnGuardar, guardando && { backgroundColor: '#bdc3c7' }]} 
+              style={[styles.btnGuardar, guardando && { backgroundColor: colors.line }]}
               onPress={handleCrearPresupuesto}
               disabled={guardando}
             >
@@ -407,7 +409,7 @@ export default function PresupuestosScreen({ token, currencyCode = 'USD' }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   mainContainer: { flex: 1, backgroundColor: colors.canvas },
   container: { flex: 1, paddingHorizontal: 18, paddingTop: 22 },
   centerContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.canvas },
@@ -443,10 +445,10 @@ const styles = StyleSheet.create({
   modalOverlay: { flex: 1, backgroundColor: 'rgba(23,37,84,0.28)', justifyContent: 'center', padding: 18 },
   modalContent: { backgroundColor: colors.white, borderRadius: 17, padding: 22, borderColor: colors.line, borderWidth: 1 },
   modalTitulo: { fontSize: 20, fontWeight: '700', color: colors.green950, marginBottom: 15 },
-  label: { fontSize: 13, fontWeight: '700', color: '#5f6d64', marginBottom: 6 },
+  label: { fontSize: 13, fontWeight: '700', color: colors.ink, marginBottom: 6 },
   categoriasList: { maxHeight: 150, marginBottom: 12 },
-  categoriaOption: { backgroundColor: '#fbfcfb', borderColor: colors.line, borderWidth: 1, borderRadius: 8, padding: 10, marginBottom: 6 },
-  categoriaOptionSeleccionada: { backgroundColor: colors.green100, borderColor: '#83ac91' },
+  categoriaOption: { backgroundColor: colors.white, borderColor: colors.line, borderWidth: 1, borderRadius: 8, padding: 10, marginBottom: 6 },
+  categoriaOptionSeleccionada: { backgroundColor: colors.green100, borderColor: colors.green700 },
   categoriaOptionTexto: { color: colors.ink, fontSize: 15, fontWeight: '600' },
   categoryManager: { backgroundColor: colors.white, borderColor: colors.line, borderWidth: 1, borderRadius: 16, marginBottom: 20, padding: 16 },
   categoryManagerHeader: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 },
@@ -468,7 +470,7 @@ const styles = StyleSheet.create({
   categoryDeleteText: { color: colors.red },
   categoriasVacias: { backgroundColor: colors.green50, borderRadius: 10, padding: 12, color: colors.muted, marginBottom: 10, fontSize: 13 },
   loadingCategorias: { marginVertical: 15 },
-  input: { backgroundColor: '#fbfcfb', borderColor: colors.line, borderWidth: 1, borderRadius: 9, padding: 12, fontSize: 16, color: colors.ink, marginBottom: 12 },
+  input: { backgroundColor: colors.white, borderColor: colors.line, borderWidth: 1, borderRadius: 9, padding: 12, fontSize: 16, color: colors.ink, marginBottom: 12 },
   btnGuardar: { backgroundColor: colors.green800, padding: 14, borderRadius: 10, alignItems: 'center', marginTop: 8 },
   btnTexto: { color: colors.white, fontWeight: '700', fontSize: 16 },
   btnCancelar: { padding: 10, alignItems: 'center', marginTop: 5 },

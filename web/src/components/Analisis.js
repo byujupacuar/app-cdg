@@ -28,7 +28,7 @@ const rangoDelMes = (mes) => {
   return { fechaInicio: fechaLocal(inicio), fechaFin: fechaLocal(fin) };
 };
 
-const inicial = rangoRapido('30dias');
+const inicial = rangoRapido('mes');
 
 const fechaLegible = (value) => {
   if (!value) return '';
@@ -52,7 +52,7 @@ export default function Analisis({ refreshKey, onNavigate, currencyCode = 'USD' 
   const [modoPeriodo, setModoPeriodo] = useState('fechas');
   const [filtroCategorias, setFiltroCategorias] = useState('TODAS');
   const [rango, setRango] = useState(inicial);
-  const [presetActivo, setPresetActivo] = useState('30dias');
+  const [presetActivo, setPresetActivo] = useState('mes');
   const [datos, setDatos] = useState(null);
   const [cuentaId, setCuentaId] = useState('');
   const [cargando, setCargando] = useState(true);
@@ -495,9 +495,8 @@ export default function Analisis({ refreshKey, onNavigate, currencyCode = 'USD' 
                           <span className={`recent-icon ${gasto ? 'recent-expense' : 'recent-income'}`}>{movement.category?.icon || '◇'}</span>
                           <span className="recent-description">
                             <strong>{movement.category?.name || 'General'}</strong>
-                            <small>
-                              {movement.financialAccount?.name || 'Sin cuenta'} · {movement.description || 'Sin detalle'} · {fechaLegible(String(movement.date).slice(0, 10))}
-                            </small>
+                            <small>{movement.financialAccount?.name || 'Sin cuenta'}</small>
+                            <small>{movement.description || 'Sin detalle'} · {fechaLegible(String(movement.date).slice(0, 10))}</small>
                           </span>
                           <strong className={gasto ? 'amount-negative' : 'amount-positive'}>{gasto ? '−' : '+'}{currency(movement.amount)}</strong>
                         </div>

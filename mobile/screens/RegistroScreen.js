@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useMemo, useState, useCallback, useRef } from 'react';
 import { 
   View, Text, StyleSheet, TouchableOpacity,
   ScrollView, Alert, ActivityIndicator, KeyboardAvoidingView, Platform, Share, Modal
@@ -16,7 +16,7 @@ import {
   eliminarMovimientoReal,
   crearTransferencia
 } from '../api';
-import { colors } from '../theme';
+import { useTheme } from '../theme';
 import { formatCurrency } from '../currency';
 import FormTextInput from '../components/FormTextInput';
 
@@ -41,6 +41,8 @@ const mostrarFechaMovimiento = (value, options) => {
 };
 
 function SelectorFechaMovimiento({ value, onChange }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [visible, setVisible] = useState(false);
   const [fechaTemporal, setFechaTemporal] = useState(() => fechaDesdeIso(value));
 
@@ -104,6 +106,8 @@ function SelectorFechaMovimiento({ value, onChange }) {
 }
 
 export default function RegistroScreen({ token, navigation, route, currencyCode = 'USD' }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const moneda = (valor) => formatCurrency(valor, currencyCode);
   const scrollRef = useRef(null);
   const [tipo, setTipo] = useState('GASTO'); // 'GASTO' | 'INGRESO'
@@ -563,7 +567,13 @@ export default function RegistroScreen({ token, navigation, route, currencyCode 
       {showForm && (
       <Modal visible transparent animationType="fade" onRequestClose={() => { limpiarFormulario(); setShowForm(false); }}>
         <KeyboardAvoidingView style={styles.formModalOverlay} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-          <View style={styles.formCard}>
+          <ScrollView
+            style={styles.formCard}
+            contentContainerStyle={styles.formCardContent}
+            keyboardShouldPersistTaps="handled"
+            nestedScrollEnabled
+            showsVerticalScrollIndicator
+          >
       <View>
         <Text style={styles.formTitle}>{editandoId ? 'Editar movimiento' : modoTransferencia ? 'Nueva transferencia' : 'Nuevo movimiento'}</Text>
         <TouchableOpacity onPress={() => { limpiarFormulario(); setShowForm(false); }}><Text style={styles.linkCuenta}>Cerrar</Text></TouchableOpacity>
@@ -729,7 +739,7 @@ export default function RegistroScreen({ token, navigation, route, currencyCode 
 
       {/* Botón Guardar */}
       <TouchableOpacity 
-        style={[styles.btnGuardar, guardando && { backgroundColor: '#bdc3c7' }]} 
+        style={[styles.btnGuardar, guardando && { backgroundColor: colors.line }]}
         onPress={handleGuardar}
         disabled={guardando || (modoTransferencia && cuentasTransferibles.length < 2)}
       >
@@ -747,7 +757,7 @@ export default function RegistroScreen({ token, navigation, route, currencyCode 
           <Text style={styles.btnCancelarTexto}>Cancelar edición</Text>
         </TouchableOpacity>
       )}
-          </View>
+          </ScrollView>
         </KeyboardAvoidingView>
       </Modal>
       )}
@@ -850,7 +860,7 @@ export default function RegistroScreen({ token, navigation, route, currencyCode 
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   keyboardContainer: { flex: 1, backgroundColor: colors.canvas },
   container: { flex: 1 },
   content: { padding: 18, paddingTop: 22, paddingBottom: 32 },
@@ -875,18 +885,18 @@ const styles = StyleSheet.create({
   exportText: { color: colors.blue700, fontSize: 12, fontWeight: '800' },
   accountFilters: { flexGrow: 0, marginBottom: 12 },
   formModalOverlay: { flex: 1, justifyContent: 'center', backgroundColor: 'rgba(15,23,42,0.42)', padding: 12 },
-  formCard: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: 18, maxHeight: '92%', padding: 15, paddingBottom: 24, width: '100%', alignSelf: 'center' },
+  formCard: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: 18, maxHeight: '92%', width: '100%', alignSelf: 'center' },
   formCardContent: { padding: 15, paddingBottom: 24 },
   formHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
   formTitle: { color: colors.ink, fontSize: 17, fontWeight: '800' },
-  tipoRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 18, backgroundColor: '#edf1f7', borderRadius: 11, padding: 4 },
+  tipoRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 18, backgroundColor: colors.green50, borderRadius: 11, padding: 4 },
   btnTipo: { flex: 1, padding: 11, borderRadius: 8, backgroundColor: 'transparent', alignItems: 'center', marginHorizontal: 2 },
   btnGastoActivo: { backgroundColor: colors.white, elevation: 1 },
   btnIngresoActivo: { backgroundColor: colors.white, elevation: 1 },
   btnTransferenciaActivo: { backgroundColor: colors.blue50, elevation: 1 },
   txtTipo: { fontSize: 15, fontWeight: '700', color: colors.muted },
   txtActivo: { color: colors.blue700 },
-  label: { fontSize: 13, fontWeight: '700', color: '#5f6d64', marginBottom: 7, marginTop: 10 },
+  label: { fontSize: 13, fontWeight: '700', color: colors.ink, marginBottom: 7, marginTop: 10 },
   fechaInput: { minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.white, borderColor: colors.inputBorder, borderWidth: 1, borderRadius: 10, paddingHorizontal: 13, marginBottom: 8 },
   fechaTexto: { color: colors.ink, fontSize: 16 },
   fechaIcono: { color: colors.blue700, fontSize: 19 },
@@ -900,7 +910,7 @@ const styles = StyleSheet.create({
   etiquetaCuenta: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginTop: 2 },
   linkCuenta: { color: colors.green800, fontSize: 12, fontWeight: '700', marginBottom: 7 },
   tipoCuenta: { color: colors.muted, fontSize: 12, marginTop: 3 },
-  labelOptional: { color: '#9aa69f', fontWeight: '400' },
+  labelOptional: { color: colors.muted, fontWeight: '400' },
   inputMonto: { backgroundColor: colors.white, borderColor: colors.line, borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: 26, fontWeight: '700', color: colors.ink },
   categoriasScroll: { flexGrow: 0, marginVertical: 3 },
   categoriasRow: { paddingVertical: 4 },

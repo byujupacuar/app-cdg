@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -20,7 +20,7 @@ import {
   obtenerCuentasFinancieras,
   obtenerTransferencias
 } from '../api';
-import { colors } from '../theme';
+import { useTheme } from '../theme';
 import FormTextInput from '../components/FormTextInput';
 import { formatCurrency } from '../currency';
 
@@ -36,6 +36,8 @@ const tipos = [
 const etiquetaTipo = (tipo) => tipos.find((item) => item.value === tipo)?.label || tipo;
 
 export default function CuentasScreen({ token, currencyCode = 'USD' }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const moneda = (monto) => formatCurrency(monto, currencyCode);
   const [cuentas, setCuentas] = useState([]);
   const [transferencias, setTransferencias] = useState([]);
@@ -507,7 +509,7 @@ export default function CuentasScreen({ token, currencyCode = 'USD' }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   keyboardContainer: { flex: 1 },
   container: { flex: 1, backgroundColor: colors.canvas },
   content: { padding: 18, paddingTop: 22, paddingBottom: 32 },
@@ -515,14 +517,14 @@ const styles = StyleSheet.create({
   intro: { color: colors.ink, fontSize: 14, lineHeight: 20, marginTop: 5, marginBottom: 15 },
   resumenRow: { flexDirection: 'row', gap: 9, marginBottom: 12 },
   resumenCard: { backgroundColor: colors.white, borderColor: colors.line, borderWidth: 1, borderRadius: 15, flex: 1, padding: 14 },
-  resumenLabel: { color: '#334155', fontSize: 12, fontWeight: '600' },
+  resumenLabel: { color: colors.ink, fontSize: 12, fontWeight: '600' },
   resumenMonto: { color: colors.blue700, fontSize: 19, fontWeight: '800', marginTop: 5 },
   netWorthCard: { backgroundColor: colors.blue700, borderRadius: 17, padding: 17, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
   netWorthCopy: { flex: 1 },
-  netWorthLabel: { color: '#dbeafe', fontSize: 12, fontWeight: '600' },
+  netWorthLabel: { color: colors.blue100, fontSize: 12, fontWeight: '600' },
   netWorthAmount: { color: colors.white, fontSize: 26, fontWeight: '800', marginTop: 5 },
   netWorthMeta: { alignItems: 'flex-end', marginLeft: 12 },
-  netWorthSecondary: { color: '#dbeafe', fontSize: 11, fontWeight: '600' },
+  netWorthSecondary: { color: colors.blue100, fontSize: 11, fontWeight: '600' },
   netWorthSecondaryValue: { color: colors.white, fontSize: 14, fontWeight: '700', marginTop: 2 },
   netWorthIcon: { color: 'rgba(255,255,255,0.8)', fontSize: 31, marginLeft: 10 },
   deuda: { color: colors.red },
@@ -534,7 +536,7 @@ const styles = StyleSheet.create({
   accionesCuenta: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-start', marginTop: 10 },
   infoCuenta: { flex: 1 },
   nombreCuenta: { color: colors.ink, flexShrink: 1, fontSize: 15, fontWeight: '700', lineHeight: 20 },
-  tipoCuenta: { color: '#465468', fontSize: 12, lineHeight: 18, marginTop: 3 },
+  tipoCuenta: { color: colors.muted, fontSize: 12, lineHeight: 18, marginTop: 3 },
   saldoCuenta: { color: colors.blue700, flexShrink: 1, fontSize: 14, fontWeight: '700', maxWidth: '48%', textAlign: 'right' },
   saldoTransferencia: { color: colors.blue700, fontSize: 14, fontWeight: '700' },
   ajustarBoton: { backgroundColor: colors.white, borderColor: colors.line, borderRadius: 8, borderWidth: 1, minHeight: 34, justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 6 },
@@ -543,12 +545,12 @@ const styles = StyleSheet.create({
   ajusteSaldo: { borderBottomColor: colors.line, borderBottomWidth: 1, paddingBottom: 11 },
   botonesAjuste: { alignItems: 'center', flexDirection: 'row', gap: 14 },
   label: { color: colors.ink, fontSize: 13, fontWeight: '700', marginBottom: 6, marginTop: 7 },
-  input: { backgroundColor: '#fbfcfb', borderColor: colors.line, borderRadius: 9, borderWidth: 1, color: colors.ink, fontSize: 15, marginBottom: 7, paddingHorizontal: 11, paddingVertical: 10 },
-  textoAyuda: { color: '#475569', fontSize: 12, lineHeight: 18, marginBottom: 8 },
+  input: { backgroundColor: colors.white, borderColor: colors.line, borderRadius: 9, borderWidth: 1, color: colors.ink, fontSize: 15, marginBottom: 7, paddingHorizontal: 11, paddingVertical: 10 },
+  textoAyuda: { color: colors.muted, fontSize: 12, lineHeight: 18, marginBottom: 8 },
   opcionesCuentas: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginBottom: 5 },
   opcionCuenta: { backgroundColor: colors.canvas, borderColor: colors.line, borderRadius: 8, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 8 },
   opcionCuentaActiva: { backgroundColor: colors.blue50, borderColor: colors.blue700 },
-  opcionCuentaTexto: { color: '#334155', fontSize: 12, fontWeight: '600' },
+  opcionCuentaTexto: { color: colors.ink, fontSize: 12, fontWeight: '600' },
   opcionCuentaTextoActivo: { color: colors.blue700 },
   boton: { alignItems: 'center', backgroundColor: colors.blue700, borderRadius: 11, marginTop: 7, padding: 12 },
   botonTexto: { color: colors.white, fontSize: 13, fontWeight: '700' }

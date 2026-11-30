@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { createNavigationContainerRef, NavigationContainer } from '@react-navigation/native';
+import { createNavigationContainerRef, DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { ActivityIndicator, Alert, Image, Modal, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Modal, Text, TouchableOpacity, useColorScheme, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as SecureStore from 'expo-secure-store';
 import NetInfo from '@react-native-community/netinfo';
-import { colors } from './theme';
+import { darkColors, ThemeContext, colors as lightColors, useTheme } from './theme';
 import { clearSession, getPendingMutationCount, loadSession, saveSession } from './database/offlineStore';
 import { actualizarMonedaCuenta, obtenerMiCuenta, prepararDatosOffline, sincronizarPendientes } from './api';
 
@@ -23,8 +24,50 @@ import PerfilScreen from './screens/PerfilScreen';
 
 const Tab = createBottomTabNavigator();
 const navigationRef = createNavigationContainerRef();
+const THEME_PREFERENCE_KEY = 'nivia_theme_preference';
+
+function ThemeProvider({ children }) {
+  const systemTheme = useColorScheme();
+  const [themePreference, setThemePreference] = useState('system');
+
+  useEffect(() => {
+    let active = true;
+    SecureStore.getItemAsync(THEME_PREFERENCE_KEY)
+      .then((preference) => {
+        if (active && ['system', 'light', 'dark'].includes(preference)) {
+          setThemePreference(preference);
+        }
+      })
+      .catch((error) => console.error('No se pudo cargar la preferencia del tema:', error));
+    return () => { active = false; };
+  }, []);
+
+  const onThemePreferenceChange = async (preference) => {
+    try {
+      await SecureStore.setItemAsync(THEME_PREFERENCE_KEY, preference);
+      setThemePreference(preference);
+      return { exito: true };
+    } catch (error) {
+      console.error('No se pudo guardar la preferencia del tema:', error);
+      return { exito: false, mensaje: 'No se pudo guardar el tema seleccionado.' };
+    }
+  };
+
+  const isDark = themePreference === 'dark' || (themePreference === 'system' && systemTheme === 'dark');
+  return (
+    <ThemeContext.Provider value={{
+      colors: isDark ? darkColors : lightColors,
+      isDark,
+      themePreference,
+      onThemePreferenceChange
+    }}>
+      {children}
+    </ThemeContext.Provider>
+  );
+}
 
 function AppContent() {
+  const { colors, isDark, themePreference, onThemePreferenceChange } = useTheme();
   const insets = useSafeAreaInsets();
   const [token, setToken] = useState(null);
   const [usuario, setUsuario] = useState(null);
@@ -162,9 +205,22 @@ function AppContent() {
     );
   }
 
+  const navigationTheme = {
+    ...(isDark ? DarkTheme : DefaultTheme),
+    colors: {
+      ...(isDark ? DarkTheme.colors : DefaultTheme.colors),
+      primary: colors.blue700,
+      background: colors.canvas,
+      card: colors.white,
+      text: colors.ink,
+      border: colors.line,
+      notification: colors.blue700
+    }
+  };
+
   return (
-    <NavigationContainer ref={navigationRef}>
-      <StatusBar style="dark" backgroundColor={colors.white} />
+    <NavigationContainer ref={navigationRef} theme={navigationTheme}>
+      <StatusBar style={isDark ? 'light' : 'dark'} backgroundColor={colors.white} />
       <View style={{ flex: 1, backgroundColor: colors.white }}>
         <SafeAreaView edges={['top']} style={{ backgroundColor: colors.white }}>
         {conexionDisponible === false && (
@@ -315,7 +371,7 @@ function AppContent() {
             {(props) => <PrestamosScreen {...props} token={token} currencyCode={currencyCode} />}
           </Tab.Screen>
           <Tab.Screen name="Ajustes" options={{ tabBarLabel: 'Ajustes' }}>
-            {(props) => <PerfilScreen {...props} usuario={usuario} currencyCode={currencyCode} onCurrencyChange={guardarMoneda} onLogout={handleLogout} />}
+            {(props) => <PerfilScreen {...props} usuario={usuario} currencyCode={currencyCode} onCurrencyChange={guardarMoneda} themePreference={themePreference} onThemePreferenceChange={onThemePreferenceChange} onLogout={handleLogout} />}
           </Tab.Screen>
         </Tab.Navigator>
         <TouchableOpacity
@@ -392,7 +448,7 @@ function AppContent() {
               <ParejaScreen token={token} onLogout={handleLogout} />
             )}
             {pantallaExtra === 'Perfil' && (
-              <PerfilScreen usuario={usuario} currencyCode={currencyCode} onCurrencyChange={guardarMoneda} onLogout={handleLogout} />
+              <PerfilScreen usuario={usuario} currencyCode={currencyCode} onCurrencyChange={guardarMoneda} themePreference={themePreference} onThemePreferenceChange={onThemePreferenceChange} onLogout={handleLogout} />
             )}
           </SafeAreaView>
         </Modal>
@@ -403,7 +459,9 @@ function AppContent() {
 export default function App() {
   return (
     <SafeAreaProvider>
-      <AppContent />
+      <ThemeProvider>
+        <AppContent />
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import { 
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
   Modal, Alert, ActivityIndicator, RefreshControl,
@@ -15,7 +15,7 @@ import {
   eliminarPagoPrestamo,
   obtenerCuentasFinancieras
 } from '../api';
-import { colors } from '../theme';
+import { useTheme } from '../theme';
 import { formatCurrency } from '../currency';
 import FormTextInput from '../components/FormTextInput';
 
@@ -41,6 +41,8 @@ const fechaAFormatoIso = (date) => (
 );
 
 function CampoFecha({ value, onChange, placeholder, opcional = false, fieldStyle }) {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [visible, setVisible] = useState(false);
   const [fechaTemporal, setFechaTemporal] = useState(() => fechaDesdeIso(value));
 
@@ -86,6 +88,7 @@ function CampoFecha({ value, onChange, placeholder, opcional = false, fieldStyle
                 value={fechaTemporal}
                 mode="date"
                 display="spinner"
+                themeVariant={isDark ? 'dark' : 'light'}
                 onChange={cambiarFecha}
                 locale="es"
               />
@@ -122,6 +125,7 @@ function CampoFecha({ value, onChange, placeholder, opcional = false, fieldStyle
           value={fechaTemporal}
           mode="date"
           display="default"
+          themeVariant={isDark ? 'dark' : 'light'}
           onChange={cambiarFecha}
         />
       ) : null}
@@ -130,6 +134,8 @@ function CampoFecha({ value, onChange, placeholder, opcional = false, fieldStyle
 }
 
 function SelectorCuenta({ cuentas, cuentaId, onSelect, etiqueta }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <>
       <Text style={styles.label}>{etiqueta}</Text>
@@ -153,6 +159,8 @@ function SelectorCuenta({ cuentas, cuentaId, onSelect, etiqueta }) {
 }
 
 export default function PrestamosScreen({ token, currencyCode = 'USD' }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const moneda = (valor) => formatCurrency(valor, currencyCode);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -820,7 +828,7 @@ export default function PrestamosScreen({ token, currencyCode = 'USD' }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   mainContainer: { flex: 1, backgroundColor: colors.canvas },
   container: { flex: 1, paddingHorizontal: 18, paddingTop: 22 },
   header: { marginBottom: 16 },
@@ -832,7 +840,7 @@ const styles = StyleSheet.create({
   resumenCard: { width: '48%', padding: 15, borderRadius: 16, alignItems: 'center' },
   resumenLabel: { fontSize: 12, fontWeight: '700', color: colors.muted, marginBottom: 5 },
   resumenMonto: { fontSize: 21, fontWeight: '700' },
-  tabSelector: { flexDirection: 'row', backgroundColor: '#edf1ed', borderRadius: 10, padding: 4, marginBottom: 16 },
+  tabSelector: { flexDirection: 'row', backgroundColor: colors.green50, borderRadius: 10, padding: 4, marginBottom: 16 },
   tabBtn: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: 7 },
   tabBtnActivo: { backgroundColor: colors.white, elevation: 1 },
   tabTxt: { fontSize: 12, fontWeight: '700', color: colors.muted },
@@ -843,7 +851,7 @@ const styles = StyleSheet.create({
   subtext: { fontSize: 12, color: colors.muted, marginTop: 3 },
   statusBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
   statusText: { color: '#ffffff', fontSize: 12, fontWeight: 'bold' },
-  trackBar: { height: 7, backgroundColor: '#edf1ed', borderRadius: 4, overflow: 'hidden', marginVertical: 10 },
+  trackBar: { height: 7, backgroundColor: colors.green50, borderRadius: 4, overflow: 'hidden', marginVertical: 10 },
   fillBar: { height: '100%' },
   loanFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 5 },
   eliminarPrestamo: { alignSelf: 'flex-end', paddingVertical: 7 },
@@ -872,7 +880,7 @@ const styles = StyleSheet.create({
   datePickerActions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center' },
   datePickerConfirm: { backgroundColor: colors.green800, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 9, marginLeft: 8 },
   selectorCuentas: { marginBottom: 14, maxHeight: 44 },
-  cuentaOpcion: { backgroundColor: '#f1f4f1', borderColor: colors.line, borderWidth: 1, borderRadius: 9, justifyContent: 'center', marginRight: 8, paddingHorizontal: 13, paddingVertical: 9 },
+  cuentaOpcion: { backgroundColor: colors.white, borderColor: colors.line, borderWidth: 1, borderRadius: 9, justifyContent: 'center', marginRight: 8, paddingHorizontal: 13, paddingVertical: 9 },
   cuentaOpcionActiva: { backgroundColor: colors.green800, borderColor: colors.green800 },
   cuentaNombre: { color: colors.ink, fontSize: 13, fontWeight: '600' },
   cuentaNombreActivo: { color: colors.white },
@@ -900,11 +908,11 @@ const styles = StyleSheet.create({
   modalContent: { backgroundColor: colors.white, borderColor: colors.line, borderWidth: 1, borderRadius: 17, padding: 22 },
   modalTitulo: { fontSize: 20, fontWeight: '700', color: colors.green950, marginBottom: 14 },
   subtextModal: { color: colors.muted, marginBottom: 14, fontSize: 13 },
-  label: { fontSize: 13, fontWeight: '700', color: '#5f6d64', marginBottom: 7 },
-  input: { backgroundColor: '#fbfcfb', borderColor: colors.inputBorder, borderWidth: 1, padding: 12, borderRadius: 9, fontSize: 16, marginBottom: 14 },
+  label: { fontSize: 13, fontWeight: '700', color: colors.ink, marginBottom: 7 },
+  input: { backgroundColor: colors.white, borderColor: colors.inputBorder, borderWidth: 1, padding: 12, borderRadius: 9, fontSize: 16, marginBottom: 14, color: colors.ink },
   tipoSelectorModal: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 15 },
-  btnTipoModal: { flex: 1, padding: 11, borderRadius: 9, backgroundColor: '#9aa69f', alignItems: 'center', marginHorizontal: 4 },
-  txtTipoModal: { color: '#ffffff', fontWeight: 'bold', fontSize: 13 },
+  btnTipoModal: { flex: 1, padding: 11, borderRadius: 9, backgroundColor: colors.line, alignItems: 'center', marginHorizontal: 4 },
+  txtTipoModal: { color: colors.ink, fontWeight: 'bold', fontSize: 13 },
   btnGuardar: { backgroundColor: colors.green800, padding: 14, borderRadius: 10, alignItems: 'center', marginTop: 8 },
   btnTexto: { color: colors.white, fontWeight: '700', fontSize: 16 },
   btnCancelar: { padding: 10, alignItems: 'center', marginTop: 5 },

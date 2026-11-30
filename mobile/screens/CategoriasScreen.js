@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import { 
   View, 
   Text, 
@@ -17,11 +17,13 @@ import {
   actualizarCategoria, 
   eliminarCategoria 
 } from '../api';
-import { colors } from '../theme';
+import { useTheme } from '../theme';
 import FormTextInput from '../components/FormTextInput';
 import { formatCurrency } from '../currency';
 
 export default function CategoriasScreen({ token, currencyCode = 'USD' }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const moneda = (valor) => formatCurrency(valor, currencyCode);
   const [categorias, setCategorias] = useState([]);
   const [dashboard, setDashboard] = useState(null);
@@ -270,7 +272,7 @@ export default function CategoriasScreen({ token, currencyCode = 'USD' }) {
             </View>
 
             <TouchableOpacity 
-              style={[styles.btnGuardar, guardando && { backgroundColor: '#bdc3c7' }]} 
+              style={[styles.btnGuardar, guardando && { backgroundColor: colors.line }]}
               onPress={handleGuardar}
               disabled={guardando}
             >
@@ -296,7 +298,7 @@ export default function CategoriasScreen({ token, currencyCode = 'USD' }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   mainContainer: { flex: 1, backgroundColor: colors.canvas },
   container: { flex: 1, paddingHorizontal: 18, paddingTop: 22 },
   centerContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.canvas },
@@ -357,10 +359,10 @@ const styles = StyleSheet.create({
   modalOverlay: { flex: 1, backgroundColor: 'rgba(23,37,84,0.28)', justifyContent: 'center', padding: 18 },
   modalContent: { backgroundColor: colors.white, borderRadius: 17, padding: 22, borderColor: colors.line, borderWidth: 1 },
   modalTitulo: { fontSize: 20, fontWeight: '700', color: colors.green950, marginBottom: 16, textAlign: 'left' },
-  label: { fontSize: 13, fontWeight: '700', color: '#5f6d64', marginBottom: 6 },
-  inputEmoji: { backgroundColor: '#fbfcfb', borderColor: colors.line, borderWidth: 1, borderRadius: 9, padding: 10, fontSize: 22, textAlign: 'center', marginBottom: 12 },
-  input: { backgroundColor: '#fbfcfb', borderColor: colors.line, borderWidth: 1, borderRadius: 9, padding: 12, fontSize: 16, color: colors.ink, marginBottom: 12 },
-  tipoRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 18, backgroundColor: '#edf1ed', borderRadius: 10, padding: 4 },
+  label: { fontSize: 13, fontWeight: '700', color: colors.ink, marginBottom: 6 },
+  inputEmoji: { backgroundColor: colors.white, borderColor: colors.line, borderWidth: 1, borderRadius: 9, padding: 10, fontSize: 22, textAlign: 'center', marginBottom: 12 },
+  input: { backgroundColor: colors.white, borderColor: colors.line, borderWidth: 1, borderRadius: 9, padding: 12, fontSize: 16, color: colors.ink, marginBottom: 12 },
+  tipoRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 18, backgroundColor: colors.green50, borderRadius: 10, padding: 4 },
   btnTipo: { flex: 1, padding: 10, borderRadius: 7, backgroundColor: 'transparent', alignItems: 'center', marginHorizontal: 2 },
   btnTipoGastoActivo: { backgroundColor: colors.white, elevation: 1 },
   btnTipoIngresoActivo: { backgroundColor: colors.white, elevation: 1 },

@@ -1,10 +1,20 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Alert, Modal, ScrollView, View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { colors } from '../theme';
+import { useTheme } from '../theme';
 import { availableCurrencies } from '../currency';
 
-export default function PerfilScreen({ usuario, currencyCode = 'USD', onCurrencyChange, onLogout }) {
+export default function PerfilScreen({
+  usuario,
+  currencyCode = 'USD',
+  onCurrencyChange,
+  themePreference = 'system',
+  onThemePreferenceChange,
+  onLogout
+}) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [guardandoMoneda, setGuardandoMoneda] = useState(false);
+  const [guardandoTema, setGuardandoTema] = useState(false);
   const [menuMonedaVisible, setMenuMonedaVisible] = useState(false);
   const monedaSeleccionada = availableCurrencies.find(([code]) => code === currencyCode);
 
@@ -17,6 +27,14 @@ export default function PerfilScreen({ usuario, currencyCode = 'USD', onCurrency
     if (!resultado.exito) Alert.alert('No se pudo cambiar la moneda', resultado.mensaje);
   };
 
+  const cambiarTema = async (preference) => {
+    if (preference === themePreference || guardandoTema) return;
+    setGuardandoTema(true);
+    const resultado = await onThemePreferenceChange(preference);
+    setGuardandoTema(false);
+    if (!resultado.exito) Alert.alert('No se pudo cambiar el tema', resultado.mensaje);
+  };
+
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.titulo}>Perfil de Usuario</Text>
@@ -26,6 +44,32 @@ export default function PerfilScreen({ usuario, currencyCode = 'USD', onCurrency
 
         <Text style={styles.label}>Correo:</Text>
         <Text style={styles.valor}>{usuario?.email || 'Sin correo'}</Text>
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.label}>Apariencia</Text>
+        <Text style={styles.descripcion}>Usa el tema del dispositivo o selecciona uno para Nivia.</Text>
+        <View style={styles.themeOptions}>
+          {[
+            ['system', 'Sistema'],
+            ['light', 'Claro'],
+            ['dark', 'Oscuro']
+          ].map(([preference, label]) => {
+            const selected = themePreference === preference;
+            return (
+              <TouchableOpacity
+                key={preference}
+                accessibilityRole="button"
+                accessibilityState={{ selected, disabled: guardandoTema }}
+                disabled={guardandoTema}
+                style={[styles.themeOption, selected && styles.themeOptionSelected]}
+                onPress={() => cambiarTema(preference)}
+              >
+                <Text style={[styles.themeOptionText, selected && styles.themeOptionTextSelected]}>{label}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
       </View>
 
       <View style={styles.card}>
@@ -96,13 +140,18 @@ export default function PerfilScreen({ usuario, currencyCode = 'USD', onCurrency
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   container: { flexGrow: 1, backgroundColor: colors.canvas, padding: 18, paddingTop: 24 },
   titulo: { fontSize: 25, fontWeight: '700', color: colors.green950, marginBottom: 18 },
   card: { backgroundColor: colors.white, borderColor: colors.line, borderWidth: 1, padding: 18, borderRadius: 14, marginBottom: 22 },
   label: { fontSize: 12, color: colors.muted, marginTop: 10, fontWeight: '600' },
   valor: { fontSize: 17, fontWeight: '700', color: colors.ink },
   descripcion: { color: colors.muted, fontSize: 12, lineHeight: 18, marginTop: 6, marginBottom: 10 },
+  themeOptions: { backgroundColor: colors.canvas, borderRadius: 10, flexDirection: 'row', gap: 5, marginTop: 4, padding: 4 },
+  themeOption: { alignItems: 'center', borderRadius: 8, flex: 1, justifyContent: 'center', minHeight: 38, paddingHorizontal: 5 },
+  themeOptionSelected: { backgroundColor: colors.white, borderColor: colors.line, borderWidth: 1 },
+  themeOptionText: { color: colors.muted, fontSize: 13, fontWeight: '700' },
+  themeOptionTextSelected: { color: colors.blue700 },
   selectorMoneda: {
     alignItems: 'center',
     backgroundColor: colors.canvas,

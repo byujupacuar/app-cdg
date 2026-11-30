@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -11,10 +11,12 @@ import {
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { obtenerDashboardReal, obtenerMovimientosReal } from '../api';
-import { colors } from '../theme';
+import { useTheme } from '../theme';
 import { formatCurrency } from '../currency';
 
 export default function DashboardScreen({ token, navigation, usuario, currencyCode = 'USD' }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const moneda = (valor) => formatCurrency(valor, currencyCode);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -216,7 +218,7 @@ export default function DashboardScreen({ token, navigation, usuario, currencyCo
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.canvas },
   content: { paddingHorizontal: 12, paddingVertical: 18, paddingBottom: 34 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.canvas },
@@ -225,7 +227,7 @@ const styles = StyleSheet.create({
   welcomeRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 20 },
   greeting: { color: colors.ink, fontSize: 25, fontWeight: '800', letterSpacing: -0.5 },
   caption: { color: colors.muted, fontSize: 13, marginTop: 5 },
-  balanceCard: { backgroundColor: colors.blue700, borderRadius: 22, padding: 22, marginBottom: 16 },
+  balanceCard: { backgroundColor: colors.blueCard, borderRadius: 22, padding: 22, marginBottom: 16 },
   currentBalances: { backgroundColor: colors.white, borderColor: colors.line, borderWidth: 1, borderRadius: 16, marginBottom: 14, padding: 15 },
   currentBalanceItems: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 14 },
   currentBalanceItem: { flex: 1 },

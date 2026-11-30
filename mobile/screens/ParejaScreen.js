@@ -1,13 +1,15 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import { 
   View, Text, StyleSheet, ScrollView, TouchableOpacity, 
   Alert, ActivityIndicator, RefreshControl
 } from 'react-native';
 import { obtenerMiCuenta, invitarPareja } from '../api';
-import { colors } from '../theme';
+import { useTheme } from '../theme';
 import FormTextInput from '../components/FormTextInput';
 
 export default function ParejaScreen({ token, onLogout }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [cuentaInfo, setCuentaInfo] = useState(null);
@@ -125,7 +127,7 @@ export default function ParejaScreen({ token, onLogout }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.canvas, paddingHorizontal: 18, paddingTop: 22 },
   centerContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.canvas },
   cargandoTexto: { marginTop: 10, color: colors.muted, fontSize: 15 },
@@ -148,7 +150,7 @@ const styles = StyleSheet.create({
   cardForm: { backgroundColor: colors.white, borderColor: colors.line, borderWidth: 1, borderRadius: 14, padding: 17, marginTop: 8, marginBottom: 22 },
   formTitulo: { fontSize: 17, fontWeight: '700', color: colors.green950, marginBottom: 6 },
   formDesc: { fontSize: 12, color: colors.muted, marginBottom: 14, lineHeight: 18 },
-  input: { backgroundColor: '#fbfcfb', borderColor: colors.line, borderWidth: 1, padding: 12, borderRadius: 9, fontSize: 16, marginBottom: 13 },
+  input: { backgroundColor: colors.white, borderColor: colors.line, borderWidth: 1, padding: 12, borderRadius: 9, fontSize: 16, marginBottom: 13 },
   btnInvitar: { backgroundColor: colors.green800, padding: 14, borderRadius: 10, alignItems: 'center' },
   btnText: { color: colors.white, fontWeight: '700', fontSize: 15 },
   logoutButton: { backgroundColor: colors.redSoft, padding: 13, borderRadius: 10, alignItems: 'center', marginTop: 4, marginBottom: 24 },

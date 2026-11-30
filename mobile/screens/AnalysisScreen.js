@@ -11,7 +11,7 @@ import {
 import Svg, { Circle } from 'react-native-svg';
 import { useFocusEffect } from '@react-navigation/native';
 import { obtenerAnalisisReal } from '../api';
-import { colors } from '../theme';
+import { useTheme } from '../theme';
 import { formatCurrency } from '../currency';
 
 const fechaLocal = (fecha) => {
@@ -21,13 +21,21 @@ const fechaLocal = (fecha) => {
   return `${year}-${month}-${day}`;
 };
 
+const rangoDelMes = (mes) => {
+  const [year, month] = mes.split('-').map(Number);
+  const inicio = new Date(year, month - 1, 1);
+  const hoy = new Date();
+  const fin = mes === fechaLocal(hoy).slice(0, 7) ? hoy : new Date(year, month, 0);
+  return { fechaInicio: fechaLocal(inicio), fechaFin: fechaLocal(fin) };
+};
+
 const crearRango = (key) => {
   const hoy = new Date();
   const inicio = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
   if (key === '7D') inicio.setDate(inicio.getDate() - 6);
   if (key === '30D') inicio.setDate(inicio.getDate() - 29);
   if (key === '90D') inicio.setDate(inicio.getDate() - 89);
-  if (key === 'MES') inicio.setDate(1);
+  if (key === 'MES') return rangoDelMes(fechaLocal(hoy).slice(0, 7));
   return { fechaInicio: fechaLocal(inicio), fechaFin: fechaLocal(hoy) };
 };
 
@@ -50,10 +58,14 @@ const fechaCorta = (value) => new Intl.DateTimeFormat('es', {
 }).format(new Date(`${value}T00:00:00.000Z`));
 
 export default function AnalysisScreen({ token, currencyCode = 'USD' }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const moneda = (valor) => formatCurrency(valor, currencyCode);
+  const mesActual = fechaLocal(new Date()).slice(0, 7);
   const [datos, setDatos] = useState(null);
-  const [rango, setRango] = useState('30D');
-  const [fechas, setFechas] = useState(() => crearRango('30D'));
+  const [rango, setRango] = useState('MES');
+  const [mesSeleccionado, setMesSeleccionado] = useState(mesActual);
+  const [fechas, setFechas] = useState(() => crearRango('MES'));
   const [cuentaId, setCuentaId] = useState('');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -119,8 +131,24 @@ export default function AnalysisScreen({ token, currencyCode = 'USD' }) {
   const maxBarra = Math.max(1, ...periodos.map((item) => Math.max(item.ingresos, item.gastos)));
   const cambiarRango = (key) => {
     setRango(key);
-    setFechas(crearRango(key));
+    if (key === 'MES') {
+      const actual = fechaLocal(new Date()).slice(0, 7);
+      setMesSeleccionado(actual);
+      setFechas(rangoDelMes(actual));
+    } else {
+      setFechas(crearRango(key));
+    }
   };
+  const cambiarMes = (desplazamiento) => {
+    const [year, month] = mesSeleccionado.split('-').map(Number);
+    const nuevoMes = fechaLocal(new Date(year, month - 1 + desplazamiento, 1)).slice(0, 7);
+    if (nuevoMes > fechaLocal(new Date()).slice(0, 7)) return;
+    setRango('MES');
+    setMesSeleccionado(nuevoMes);
+    setFechas(rangoDelMes(nuevoMes));
+  };
+  const etiquetaMes = new Intl.DateTimeFormat('es', { month: 'long', year: 'numeric' })
+    .format(new Date(`${mesSeleccionado}-01T12:00:00`));
   const fechaVisible = (value) => new Intl.DateTimeFormat('es', {
     day: 'numeric',
     month: 'short',
@@ -187,6 +215,28 @@ export default function AnalysisScreen({ token, currencyCode = 'USD' }) {
           </TouchableOpacity>
         ))}
       </View>
+      {rango === 'MES' && (
+        <View style={styles.monthNavigation}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Mes anterior"
+            onPress={() => cambiarMes(-1)}
+            style={styles.monthNavigationButton}
+          >
+            <Text style={styles.monthNavigationArrow}>‹</Text>
+          </TouchableOpacity>
+          <Text style={styles.monthNavigationLabel}>{etiquetaMes}</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Mes siguiente"
+            disabled={mesSeleccionado >= mesActual}
+            onPress={() => cambiarMes(1)}
+            style={styles.monthNavigationButton}
+          >
+            <Text style={[styles.monthNavigationArrow, mesSeleccionado >= mesActual && styles.monthNavigationDisabled]}>›</Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
       <Text style={styles.periodLabel}>
         {fechaVisible(fechas.fechaInicio)} – {fechaVisible(fechas.fechaFin)}
@@ -418,18 +468,23 @@ export default function AnalysisScreen({ token, currencyCode = 'USD' }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.canvas },
   content: { paddingHorizontal: 16, paddingVertical: 20, paddingBottom: 40 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.canvas },
   muted: { color: colors.muted, fontSize: 13, marginTop: 9 },
   title: { color: colors.ink, fontSize: 27, fontWeight: '800', letterSpacing: -0.5 },
   subtitle: { color: colors.muted, fontSize: 13, lineHeight: 19, marginTop: 5, marginBottom: 16 },
-  rangeRow: { flexDirection: 'row', padding: 4, backgroundColor: '#edf1f7', borderRadius: 12, marginBottom: 10 },
+  rangeRow: { flexDirection: 'row', padding: 4, backgroundColor: colors.green50, borderRadius: 12, marginBottom: 10 },
   rangeButton: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 9 },
   rangeSelected: { backgroundColor: colors.white, elevation: 1 },
   rangeText: { fontSize: 12, color: colors.muted, fontWeight: '600' },
   rangeTextSelected: { color: colors.blue700, fontWeight: '800' },
+  monthNavigation: { alignItems: 'center', backgroundColor: colors.white, borderColor: colors.line, borderRadius: 10, borderWidth: 1, flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10, paddingHorizontal: 8, paddingVertical: 2 },
+  monthNavigationButton: { alignItems: 'center', height: 38, justifyContent: 'center', width: 42 },
+  monthNavigationArrow: { color: colors.blue700, fontSize: 28, fontWeight: '600', lineHeight: 32 },
+  monthNavigationDisabled: { color: colors.line },
+  monthNavigationLabel: { color: colors.ink, fontSize: 14, fontWeight: '700', textTransform: 'capitalize' },
   periodLabel: { color: colors.muted, fontSize: 12, marginBottom: 16 },
   filterLabel: { color: colors.ink, fontSize: 12, fontWeight: '700', marginBottom: 8 },
   accountFilters: { gap: 8, paddingBottom: 12 },
@@ -489,7 +544,7 @@ const styles = StyleSheet.create({
   categoryTotalDetails: { flex: 1, minWidth: 0 },
   categoryTotalType: { color: colors.red, fontSize: 10, fontWeight: '700', marginTop: 2 },
   categoryIncomeText: { color: colors.emerald700 },
-  progressTrack: { height: 7, backgroundColor: '#eaf0f7', borderRadius: 5, overflow: 'hidden', marginTop: 8 },
+  progressTrack: { height: 7, backgroundColor: colors.line, borderRadius: 5, overflow: 'hidden', marginTop: 8 },
   categoryProgress: { height: '100%', backgroundColor: colors.emerald700, borderRadius: 5 },
   categoryPercent: { color: colors.muted, fontSize: 11, textAlign: 'right', marginTop: 5 },
   activityItem: { alignItems: 'center', flexDirection: 'row', minHeight: 62, paddingVertical: 10 },

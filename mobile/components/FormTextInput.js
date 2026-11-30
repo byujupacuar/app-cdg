@@ -1,12 +1,13 @@
 import React from 'react';
 import { TextInput } from 'react-native';
-import { colors } from '../theme';
+import { useTheme } from '../theme';
 
-export default function FormTextInput({ placeholderTextColor = colors.placeholder, style, ...props }) {
+export default function FormTextInput({ placeholderTextColor, style, ...props }) {
+  const { colors } = useTheme();
   return (
     <TextInput
       {...props}
-      placeholderTextColor={placeholderTextColor}
+      placeholderTextColor={placeholderTextColor || colors.placeholder}
       style={[style, { borderColor: colors.inputBorder, color: colors.ink }]}
     />
   );
