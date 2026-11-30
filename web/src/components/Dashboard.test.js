@@ -32,6 +32,7 @@ describe('Dashboard', () => {
     render(<Dashboard userName="Ana María" onNavigate={jest.fn()} />);
 
     expect(await screen.findByRole('heading', { name: 'Hola, Ana' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Transferir/i })).not.toBeInTheDocument();
     expect(screen.getByText('Saldo del mes').closest('article')).toHaveTextContent('750');
     expect(screen.getByText(/Saldo inicial:/)).toHaveTextContent('550');
     expect(screen.getByText('Patrimonio neto').closest('div')).toHaveTextContent('550');

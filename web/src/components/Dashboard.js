@@ -109,9 +109,6 @@ export default function Dashboard({ refreshKey, onNavigate, userName, currencyCo
           <button className="button-primary" type="button" onClick={() => onNavigate('movimientos')}>
             <span aria-hidden="true">＋</span> Añadir movimiento
           </button>
-          <button className="button-secondary" type="button" onClick={() => onNavigate('cuentas')}>
-            <span aria-hidden="true">⇄</span> Transferir
-          </button>
           <button className="button-secondary dashboard-refresh" type="button" onClick={() => setManualRefresh((actual) => actual + 1)} disabled={cargando} aria-label="Actualizar resumen">
             <span aria-hidden="true">↻</span>
           </button>
