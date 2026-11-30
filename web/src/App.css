@@ -241,14 +241,13 @@ button { color: inherit; }
 .recent-item { align-items: center; border-bottom: 1px solid #f0f2f0; display: flex; gap: 11px; min-height: 59px; }
 .recent-item:last-child { border: 0; }
 .recent-icon { align-items: center; border-radius: 10px; display: inline-flex; font-size: 18px; height: 37px; justify-content: center; width: 37px; }
-.recent-expense { background: #faf1ee; }
-.recent-income { background: #edf6f0; }
+.recent-expense, .recent-income { background: var(--green-50); }
 .recent-description { display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 0; }
-.recent-description strong { font-size: 12px; }
-.recent-description small { color: #9aa39d; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent-description strong { font-size: 14px; }
+.recent-description small { color: #9aa39d; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .recent-item > strong {
   flex: 0 1 38%;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.35;
   max-width: 38%;
   overflow-wrap: anywhere;
@@ -444,16 +443,15 @@ button { color: inherit; }
 .transaction-history-item { align-items: center; border-bottom: 1px solid #f0f2f0; display: flex; gap: 12px; min-height: 70px; padding: 10px 2px; }
 .transaction-history-item:last-child { border-bottom: 0; }
 .transaction-history-icon { align-items: center; border-radius: 10px; display: inline-flex; flex: 0 0 38px; font-size: 19px; height: 38px; justify-content: center; }
-.history-income { background: #edf6f0; }
-.history-expense { background: #faf1ee; }
+.history-income, .history-expense { background: var(--green-50); }
 .transaction-history-details { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
-.transaction-history-details strong { color: var(--ink); font-size: 12px; }
-.transaction-history-details span { color: #7d8982; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.transaction-history-details small { color: #9aa39d; font-size: 12px; }
+.transaction-history-details strong { color: var(--ink); font-size: 14px; }
+.transaction-history-details span { color: #7d8982; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.transaction-history-details small { color: #9aa39d; font-size: 13px; }
 .transaction-transfer-icon { background: #eff6ff; color: #2563eb; }
-.transaction-transfer-amount { color: #2563eb; font-size: 12px; text-align: right; white-space: nowrap; }
+.transaction-transfer-amount { color: #2563eb; font-size: 14px; text-align: right; white-space: nowrap; }
 .transaction-history-actions { align-items: flex-end; display: flex; flex-direction: column; gap: 5px; }
-.transaction-history-actions > strong { font-size: 12px; white-space: nowrap; }
+.transaction-history-actions > strong { font-size: 14px; white-space: nowrap; }
 .transaction-history-actions > div { display: flex; gap: 10px; }
 .history-delete-button { color: var(--red); }
 .history-delete-button:hover { color: #a25445; }
@@ -768,8 +766,7 @@ button { color: inherit; }
 .recent-item, .account-overview-item, .transaction-history-item, .budget-item, .loan-item {
   border-color: #edf1f6;
 }
-.recent-expense, .history-expense { background: #fff1f0; }
-.recent-income, .history-income { background: #ecfdf5; }
+.recent-expense, .recent-income, .history-income, .history-expense { background: var(--green-50); }
 .dashboard-cta { background: #eff6ff; border-color: #e1ebff; border-radius: 15px; }
 
 .dashboard-cta h2 { color: #172033; }
@@ -1194,6 +1191,40 @@ button { color: inherit; }
 :root[data-theme="dark"] .analysis-category-filters button.is-active { background: #064e3b; border-color: #34d399; color: #a7f3d0; }
 :root[data-theme="dark"] .analysis-category-total-name small.is-income { color: #6ee7b7; }
 :root[data-theme="dark"] .analysis-category-total-name small.is-expense { color: #fda4af; }
+:root[data-theme="dark"] .analysis-intro {
+  background: linear-gradient(110deg, #13242a, #131c2e);
+  border-color: var(--line);
+}
+:root[data-theme="dark"] .analysis-intro h2 { color: var(--ink); }
+:root[data-theme="dark"] .categories-intro {
+  background: linear-gradient(110deg, #13242a, #131c2e);
+  border-color: var(--line);
+}
+:root[data-theme="dark"] .period-presets button {
+  background: #1e293b;
+  border-color: var(--line);
+  color: #cbd5e1;
+}
+:root[data-theme="dark"] .period-presets button:hover,
+:root[data-theme="dark"] .period-presets button.is-active {
+  background: #064e3b;
+  border-color: #34d399;
+  color: #a7f3d0;
+}
+:root[data-theme="dark"] .analysis-metric-card {
+  background: var(--white);
+  border-color: var(--line);
+  color: var(--ink);
+}
+:root[data-theme="dark"] .analysis-metric-card > span,
+:root[data-theme="dark"] .analysis-metric-card > small { color: var(--muted); }
+:root[data-theme="dark"] .loan-receivable { background: linear-gradient(130deg, #132a25, #131c2e); }
+:root[data-theme="dark"] .loan-payable { background: linear-gradient(130deg, #351b29, #131c2e); }
+:root[data-theme="dark"] .loan-total-icon { background: var(--green-50); }
+:root[data-theme="dark"] .loan-tabs,
+:root[data-theme="dark"] .loan-type-switch { background: #0f172a; border-color: var(--line); }
+:root[data-theme="dark"] .loan-tabs button.is-active,
+:root[data-theme="dark"] .loan-type-switch button.is-selected { background: #1e293b; color: #34d399; }
 @media (max-width: 760px) {
   .budget-category-layout { grid-template-columns: 1fr; }
   .budget-category-form { border-left: 0; border-top: 1px solid var(--line); padding-left: 0; padding-top: 18px; }
