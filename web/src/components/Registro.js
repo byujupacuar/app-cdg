@@ -370,6 +370,14 @@ export default function Registro({ onGuardado, onNavigate, abrirMovimiento = 0, 
       (!fechaFin || fecha <= fechaFin) &&
       (!consulta || texto.includes(consulta));
   });
+  const historialOrdenado = [
+    ...movimientosFiltrados.map((movimiento) => ({ tipo: 'movimiento', registro: movimiento })),
+    ...transferenciasFiltradas.map((transferencia) => ({ tipo: 'transferencia', registro: transferencia }))
+  ].sort((a, b) => {
+    const fechaOrden = String(b.registro.date || '').localeCompare(String(a.registro.date || ''));
+    if (fechaOrden !== 0) return fechaOrden;
+    return String(b.registro.createdAt || '').localeCompare(String(a.registro.createdAt || ''));
+  });
   const ingresosMes = Number(resumenMes?.totalIngresos) || 0;
   const gastosMes = Number(resumenMes?.totalGastos) || 0;
   const balanceMes = Number(resumenMes?.balanceTotal) || ingresosMes - gastosMes;
@@ -731,57 +739,56 @@ export default function Registro({ onGuardado, onNavigate, abrirMovimiento = 0, 
           <div className="panel-empty"><span>↕</span><p>{movimientos.length ? 'No hay movimientos que coincidan con estos filtros.' : 'Aún no tienes movimientos registrados.'}</p></div>
         ) : (
           <div className="transaction-history-list">
-            {movimientosFiltrados.map((movimiento) => (
-              <article className="transaction-history-item" key={movimiento.id}>
-                <span className={`transaction-history-icon ${movimiento.type === 'INGRESO' ? 'history-income' : 'history-expense'}`}>
-                  {movimiento.category?.icon || '🏷️'}
-                </span>
+            {historialOrdenado.map(({ tipo: tipoRegistro, registro }) => tipoRegistro === 'transferencia' ? (
+              <article className="transaction-history-item transaction-transfer-item" key={`transfer-${registro.id}`}>
+                <span className="transaction-history-icon transaction-transfer-icon" aria-hidden="true">⇄</span>
                 <div className="transaction-history-details">
-                  <strong>{movimiento.category?.name || 'General'}</strong>
-                  <span>{movimiento.description || 'Sin detalle'}</span>
-                  {movimiento.financialAccount?.name && <small>{movimiento.financialAccount.name}</small>}
-                  <small>{mostrarFechaMovimiento(movimiento.date)}</small>
+                  <strong>Transferencia</strong>
+                  <span>{registro.fromFinancialAccount?.name || 'Origen'} → {registro.toFinancialAccount?.name || 'Destino'}</span>
+                  <small>{registro.description || 'Sin detalle'}</small>
+                  <small>{mostrarFechaMovimiento(registro.date)}</small>
                 </div>
                 <div className="transaction-history-actions">
-                  <strong className={movimiento.type === 'INGRESO' ? 'amount-positive' : 'amount-negative'}>
-                    {movimiento.type === 'INGRESO' ? '+' : '-'}{currency(movimiento.amount)}
+                  <strong className="transaction-transfer-amount">{currency(registro.amount)}</strong>
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => handleEditarTransferencia(registro)}
+                    aria-label="Editar transferencia"
+                  >
+                    Editar
+                  </button>
+                </div>
+              </article>
+            ) : (
+              <article className="transaction-history-item" key={registro.id}>
+                <span className={`transaction-history-icon ${registro.type === 'INGRESO' ? 'history-income' : 'history-expense'}`}>
+                  {registro.category?.icon || '🏷️'}
+                </span>
+                <div className="transaction-history-details">
+                  <strong>{registro.category?.name || 'General'}</strong>
+                  <span>{registro.description || 'Sin detalle'}</span>
+                  {registro.financialAccount?.name && <small>{registro.financialAccount.name}</small>}
+                  <small>{mostrarFechaMovimiento(registro.date)}</small>
+                </div>
+                <div className="transaction-history-actions">
+                  <strong className={registro.type === 'INGRESO' ? 'amount-positive' : 'amount-negative'}>
+                    {registro.type === 'INGRESO' ? '+' : '-'}{currency(registro.amount)}
                   </strong>
                   <div>
-                    <button type="button" className="text-button" onClick={() => handleEditar(movimiento)} aria-label={`Editar movimiento ${movimiento.category?.name || ''}`}>
+                    <button type="button" className="text-button" onClick={() => handleEditar(registro)} aria-label={`Editar movimiento ${registro.category?.name || ''}`}>
                       Editar
                     </button>
                     <button
                       type="button"
                       className="text-button history-delete-button"
-                      onClick={() => handleEliminar(movimiento)}
-                      disabled={eliminandoId === movimiento.id}
-                      aria-label={`Eliminar movimiento ${movimiento.category?.name || ''}`}
+                      onClick={() => handleEliminar(registro)}
+                      disabled={eliminandoId === registro.id}
+                      aria-label={`Eliminar movimiento ${registro.category?.name || ''}`}
                     >
-                      {eliminandoId === movimiento.id ? 'Eliminando...' : 'Eliminar'}
+                      {eliminandoId === registro.id ? 'Eliminando...' : 'Eliminar'}
                     </button>
                   </div>
-                </div>
-              </article>
-            ))}
-            {transferenciasFiltradas.map((transferencia) => (
-              <article className="transaction-history-item transaction-transfer-item" key={`transfer-${transferencia.id}`}>
-                <span className="transaction-history-icon transaction-transfer-icon" aria-hidden="true">⇄</span>
-                <div className="transaction-history-details">
-                  <strong>Transferencia</strong>
-                  <span>{transferencia.fromFinancialAccount?.name || 'Origen'} → {transferencia.toFinancialAccount?.name || 'Destino'}</span>
-                  <small>{transferencia.description || 'Sin detalle'}</small>
-                  <small>{mostrarFechaMovimiento(transferencia.date)}</small>
-                </div>
-                <div className="transaction-history-actions">
-                  <strong className="transaction-transfer-amount">{currency(transferencia.amount)}</strong>
-                  <button
-                    type="button"
-                    className="text-button"
-                    onClick={() => handleEditarTransferencia(transferencia)}
-                    aria-label="Editar transferencia"
-                  >
-                    Editar
-                  </button>
                 </div>
               </article>
             ))}

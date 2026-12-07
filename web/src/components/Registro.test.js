@@ -128,6 +128,28 @@ describe('Registro', () => {
     URL.createObjectURL = originalCreateObjectURL;
   });
 
+  test('shows transfers in the movement history ordered by date with income and expenses', async () => {
+    obtenerTransferencias.mockResolvedValue({
+      transferencias: [{
+        id: 'transfer-1',
+        date: '2026-10-19T12:00:00.000Z',
+        amount: 25,
+        description: 'Ahorro',
+        fromFinancialAccount: { name: 'Efectivo' },
+        toFinancialAccount: { name: 'Banco' }
+      }]
+    });
+
+    const { container } = render(<Registro />);
+    expect(await screen.findByText('Efectivo → Banco')).toBeInTheDocument();
+
+    const registros = Array.from(container.querySelectorAll('.transaction-history-item'));
+    expect(registros).toHaveLength(3);
+    expect(registros[0]).toHaveTextContent('Transferencia');
+    expect(registros[1]).toHaveTextContent('Compra semanal');
+    expect(registros[2]).toHaveTextContent('Pago');
+  });
+
   test('creates a transfer between two different accounts from the movement modal', async () => {
     obtenerCuentasFinancieras.mockResolvedValue({
       cuentas: [
