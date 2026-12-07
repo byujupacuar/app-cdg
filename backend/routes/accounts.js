@@ -365,6 +365,86 @@ router.get('/financieras/transferencias', autenticarToken, async (req, res) => {
   }
 });
 
+router.put('/financieras/transferencias/:id', autenticarToken, async (req, res) => {
+  try {
+    const { fromFinancialAccountId, toFinancialAccountId } = req.body;
+    const date = req.body.date;
+    const transferDate = typeof date === 'string' ? new Date(date) : undefined;
+    const amount = typeof req.body.amount === 'number' || (
+      typeof req.body.amount === 'string' && req.body.amount.trim()
+    ) ? Number(req.body.amount) : Number.NaN;
+    const description = typeof req.body.description === 'string' ? req.body.description.trim() : '';
+
+    if (!Number.isFinite(amount) || amount <= 0 || !fromFinancialAccountId || !toFinancialAccountId) {
+      return res.status(400).json({ error: 'Selecciona las cuentas de origen y destino e ingresa un monto válido.' });
+    }
+
+    if (typeof fromFinancialAccountId !== 'string' || typeof toFinancialAccountId !== 'string') {
+      return res.status(400).json({ error: 'Las cuentas de origen y destino no son válidas.' });
+    }
+
+    if (description.length > 120) {
+      return res.status(400).json({ error: 'El detalle de la transferencia no puede exceder 120 caracteres.' });
+    }
+
+    if (date !== undefined && (!transferDate || Number.isNaN(transferDate.getTime()))) {
+      return res.status(400).json({ error: 'La fecha de la transferencia no es válida.' });
+    }
+
+    if (fromFinancialAccountId === toFinancialAccountId) {
+      return res.status(400).json({ error: 'El origen y el destino deben ser cuentas diferentes.' });
+    }
+
+    const relacion = await prisma.accountUser.findFirst({
+      where: { userId: req.usuario.userId }
+    });
+
+    if (!relacion) {
+      return res.status(404).json({ error: 'No se encontró una cuenta asociada.' });
+    }
+
+    const transferenciaExistente = await prisma.financialAccountTransfer.findFirst({
+      where: { id: req.params.id, householdAccountId: relacion.accountId }
+    });
+
+    if (!transferenciaExistente) {
+      return res.status(404).json({ error: 'No se encontró la transferencia solicitada.' });
+    }
+
+    const cuentas = await prisma.financialAccount.findMany({
+      where: {
+        householdAccountId: relacion.accountId,
+        id: { in: [fromFinancialAccountId, toFinancialAccountId] }
+      }
+    });
+
+    if (cuentas.length !== 2) {
+      return res.status(400).json({ error: 'Selecciona cuentas válidas de tu hogar.' });
+    }
+
+    if (cuentas.some((cuenta) => cuenta.type === 'DEBITO')) {
+      return res.status(400).json({ error: 'Usa la cuenta bancaria vinculada para hacer transferencias de una tarjeta de débito.' });
+    }
+
+    const transferencia = await prisma.financialAccountTransfer.update({
+      where: { id: transferenciaExistente.id },
+      data: {
+        amount,
+        description: description || null,
+        ...(transferDate && { date: transferDate }),
+        fromFinancialAccountId,
+        toFinancialAccountId
+      },
+      include: { fromFinancialAccount: true, toFinancialAccount: true }
+    });
+
+    res.json({ exito: true, transferencia });
+  } catch (error) {
+    console.error('Error al actualizar transferencia:', error);
+    res.status(500).json({ error: 'Error al actualizar la transferencia.' });
+  }
+});
+
 // GET: /api/cuentas/mi-cuenta - Consultar la cuenta activa y los miembros vinculados
 router.get('/mi-cuenta', autenticarToken, async (req, res) => {
   try {

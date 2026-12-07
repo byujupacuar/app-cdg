@@ -96,6 +96,11 @@ export const crearTransferencia = async (datos) => {
   return res.data;
 };
 
+export const actualizarTransferencia = async (id, datos) => {
+  const res = await api.put(`/api/cuentas/financieras/transferencias/${id}`, datos);
+  return res.data;
+};
+
 export const crearCategoria = async (datos) => {
   const res = await api.post('/api/categorias', datos);
   return res.data;

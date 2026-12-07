@@ -9,7 +9,8 @@ import {
   obtenerTransferencias,
   actualizarMovimiento,
   guardarMovimiento,
-  crearTransferencia
+  crearTransferencia,
+  actualizarTransferencia
 } from '../services/api';
 
 jest.mock('../services/api', () => ({
@@ -21,7 +22,8 @@ jest.mock('../services/api', () => ({
   guardarMovimiento: jest.fn(),
   actualizarMovimiento: jest.fn(),
   eliminarMovimiento: jest.fn(),
-  crearTransferencia: jest.fn()
+  crearTransferencia: jest.fn(),
+  actualizarTransferencia: jest.fn()
 }));
 
 describe('Registro', () => {
@@ -161,6 +163,62 @@ describe('Registro', () => {
       date: '2026-10-12'
     }));
     expect(await screen.findByText('Efectivo → Banco')).toBeInTheDocument();
+  });
+
+  test('edits a transfer without creating a transaction or changing income and expense totals', async () => {
+    obtenerCuentasFinancieras.mockResolvedValue({
+      cuentas: [
+        { id: 'account-1', name: 'Efectivo', type: 'EFECTIVO' },
+        { id: 'account-2', name: 'Banco', type: 'BANCO' }
+      ]
+    });
+    obtenerTransferencias.mockResolvedValue({
+      transferencias: [{
+        id: 'transfer-1',
+        amount: 25,
+        date: '2026-10-12T00:00:00.000Z',
+        description: 'Ahorro',
+        fromFinancialAccountId: 'account-1',
+        toFinancialAccountId: 'account-2',
+        fromFinancialAccount: { name: 'Efectivo' },
+        toFinancialAccount: { name: 'Banco' }
+      }]
+    });
+    actualizarTransferencia.mockResolvedValue({
+      transferencia: {
+        id: 'transfer-1',
+        amount: 50,
+        date: '2026-10-13T00:00:00.000Z',
+        description: 'Ahorro actualizado',
+        fromFinancialAccountId: 'account-2',
+        toFinancialAccountId: 'account-1',
+        fromFinancialAccount: { name: 'Banco' },
+        toFinancialAccount: { name: 'Efectivo' }
+      }
+    });
+
+    render(<Registro />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar transferencia' }));
+    expect(screen.getByText('EDITAR TRANSFERENCIA')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('¿Cuánto?'), { target: { value: '50' } });
+    fireEvent.change(screen.getByLabelText('Fecha'), { target: { value: '2026-10-13' } });
+    fireEvent.change(screen.getByLabelText('Cuenta de origen'), { target: { value: 'account-2' } });
+    fireEvent.change(screen.getByLabelText('Cuenta de destino'), { target: { value: 'account-1' } });
+    fireEvent.change(screen.getByLabelText(/Detalle/), { target: { value: 'Ahorro actualizado' } });
+    fireEvent.click(screen.getByRole('button', { name: /Guardar cambios/i }));
+
+    await waitFor(() => expect(actualizarTransferencia).toHaveBeenCalledWith('transfer-1', {
+      amount: 50,
+      fromFinancialAccountId: 'account-2',
+      toFinancialAccountId: 'account-1',
+      description: 'Ahorro actualizado',
+      date: '2026-10-13'
+    }));
+    expect(crearTransferencia).not.toHaveBeenCalled();
+    expect(guardarMovimiento).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/Totales de/)).toHaveTextContent('8332,42');
+    expect(screen.getByLabelText(/Totales de/)).toHaveTextContent('6744,78');
   });
 
   test('loads and saves the selected date when editing a movement', async () => {

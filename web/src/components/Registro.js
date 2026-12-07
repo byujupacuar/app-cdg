@@ -8,7 +8,8 @@ import {
   actualizarMovimiento,
   eliminarMovimiento,
   obtenerTransferencias,
-  crearTransferencia
+  crearTransferencia,
+  actualizarTransferencia
 } from '../services/api';
 import { currencySymbol, formatCurrency } from '../currency';
 
@@ -54,6 +55,8 @@ export default function Registro({ onGuardado, onNavigate, abrirMovimiento = 0, 
   const [hayMasMovimientos, setHayMasMovimientos] = useState(false);
   const [cargandoMasMovimientos, setCargandoMasMovimientos] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
+  const [editandoTransferenciaId, setEditandoTransferenciaId] = useState(null);
+  const editando = Boolean(editandoId || editandoTransferenciaId);
 
   const cargarResumenMes = useCallback(async (activo = () => true) => {
     const hoy = fechaActualLocal();
@@ -153,6 +156,7 @@ export default function Registro({ onGuardado, onNavigate, abrirMovimiento = 0, 
     if (abrirMovimiento > 0) {
       setModoTransferencia(false);
       setEditandoId(null);
+      setEditandoTransferenciaId(null);
       setMonto('');
       setDescripcion('');
       setFechaMovimiento(fechaActualLocal());
@@ -251,18 +255,21 @@ export default function Registro({ onGuardado, onNavigate, abrirMovimiento = 0, 
 
     setGuardando(true);
     try {
-      const response = await crearTransferencia({
+      const datosTransferencia = {
         amount: Number(monto),
         fromFinancialAccountId: cuentaOrigenId,
         toFinancialAccountId: cuentaDestinoId,
         description: descripcion.trim(),
         date: fechaMovimiento
-      });
+      };
+      const response = editandoTransferenciaId
+        ? await actualizarTransferencia(editandoTransferenciaId, datosTransferencia)
+        : await crearTransferencia(datosTransferencia);
       setTransferencias((actuales) => [
         response.transferencia,
         ...actuales.filter((item) => item.id !== response.transferencia.id)
       ]);
-      setMensaje('Transferencia registrada.');
+      setMensaje(editandoTransferenciaId ? 'Transferencia actualizada.' : 'Transferencia registrada.');
       limpiarFormulario();
       setModalVisible(false);
       onGuardado?.();
@@ -278,6 +285,7 @@ export default function Registro({ onGuardado, onNavigate, abrirMovimiento = 0, 
     setDescripcion('');
     setFechaMovimiento(fechaActualLocal());
     setEditandoId(null);
+    setEditandoTransferenciaId(null);
     setModoTransferencia(false);
   };
 
@@ -285,12 +293,28 @@ export default function Registro({ onGuardado, onNavigate, abrirMovimiento = 0, 
     setModalVisible(true);
     setModoTransferencia(false);
     setEditandoId(movimiento.id);
+    setEditandoTransferenciaId(null);
     setTipo(movimiento.type);
     setMonto(String(movimiento.amount));
     setDescripcion(movimiento.description === 'Sin detalle' ? '' : movimiento.description || '');
     setFechaMovimiento(String(movimiento.date || '').slice(0, 10) || fechaActualLocal());
     setCategoriaSel(movimiento.category?.name || '');
     setCuentaFinancieraId(movimiento.financialAccountId || '');
+    setError('');
+    setMensaje('');
+    document.getElementById('movement-amount')?.focus();
+  };
+
+  const handleEditarTransferencia = (transferencia) => {
+    setModalVisible(true);
+    setModoTransferencia(true);
+    setEditandoId(null);
+    setEditandoTransferenciaId(transferencia.id);
+    setMonto(String(transferencia.amount));
+    setDescripcion(transferencia.description || '');
+    setFechaMovimiento(String(transferencia.date || '').slice(0, 10) || fechaActualLocal());
+    setCuentaOrigenId(transferencia.fromFinancialAccountId || '');
+    setCuentaDestinoId(transferencia.toFinancialAccountId || '');
     setError('');
     setMensaje('');
     document.getElementById('movement-amount')?.focus();
@@ -446,8 +470,8 @@ export default function Registro({ onGuardado, onNavigate, abrirMovimiento = 0, 
         <section className={`panel-card transaction-form-card ${modalVisible ? 'is-modal' : ''}`}>
           <div className="panel-heading">
             <div>
-              <span className="panel-kicker">{editandoId ? 'EDITAR MOVIMIENTO' : modoTransferencia ? 'NUEVA TRANSFERENCIA' : 'NUEVO MOVIMIENTO'}</span>
-              <h2>{editandoId ? 'Actualiza los detalles' : modoTransferencia ? 'Mueve dinero entre tus cuentas' : 'Completa los detalles'}</h2>
+              <span className="panel-kicker">{editandoTransferenciaId ? 'EDITAR TRANSFERENCIA' : editandoId ? 'EDITAR MOVIMIENTO' : modoTransferencia ? 'NUEVA TRANSFERENCIA' : 'NUEVO MOVIMIENTO'}</span>
+              <h2>{editando ? 'Actualiza los detalles' : modoTransferencia ? 'Mueve dinero entre tus cuentas' : 'Completa los detalles'}</h2>
             </div>
             <button
               type="button"
@@ -471,7 +495,7 @@ export default function Registro({ onGuardado, onNavigate, abrirMovimiento = 0, 
               className={!modoTransferencia && tipo === 'GASTO' ? 'selected-expense' : ''}
               onClick={() => { setModoTransferencia(false); setTipo('GASTO'); setError(''); }}
               aria-pressed={!modoTransferencia && tipo === 'GASTO'}
-              disabled={Boolean(editandoId)}
+              disabled={editando}
             >
               <span>↘</span> Es un gasto
             </button>
@@ -480,7 +504,7 @@ export default function Registro({ onGuardado, onNavigate, abrirMovimiento = 0, 
               className={!modoTransferencia && tipo === 'INGRESO' ? 'selected-income' : ''}
               onClick={() => { setModoTransferencia(false); setTipo('INGRESO'); setError(''); }}
               aria-pressed={!modoTransferencia && tipo === 'INGRESO'}
-              disabled={Boolean(editandoId)}
+              disabled={editando}
             >
               <span>↗</span> Es un ingreso
             </button>
@@ -489,7 +513,7 @@ export default function Registro({ onGuardado, onNavigate, abrirMovimiento = 0, 
               className={modoTransferencia ? 'selected-transfer' : ''}
               onClick={() => { setModoTransferencia(true); setError(''); }}
               aria-pressed={modoTransferencia}
-              disabled={Boolean(editandoId)}
+              disabled={editando}
             >
               <span>⇄</span> Transferir
             </button>
@@ -640,9 +664,9 @@ export default function Registro({ onGuardado, onNavigate, abrirMovimiento = 0, 
             <button type="submit" className="button-primary form-submit" disabled={guardando || (!modoTransferencia && (cargando || !cuentas.length)) || (modoTransferencia && cuentasTransferibles.length < 2)}>
               {guardando
                 ? <><span className="button-spinner" /> Guardando...</>
-                : <><span aria-hidden="true">{editandoId ? '✓' : modoTransferencia ? '⇄' : '＋'}</span> {editandoId ? 'Guardar cambios' : modoTransferencia ? 'Registrar transferencia' : 'Guardar movimiento'}</>}
+                : <><span aria-hidden="true">{editando ? '✓' : modoTransferencia ? '⇄' : '＋'}</span> {editando ? 'Guardar cambios' : modoTransferencia ? 'Registrar transferencia' : 'Guardar movimiento'}</>}
             </button>
-            {editandoId && (
+            {editando && (
               <button type="button" className="button-secondary form-cancel-edit" onClick={() => { limpiarFormulario(); setModalVisible(false); }} disabled={guardando}>
                 Cancelar edición
               </button>
@@ -748,7 +772,17 @@ export default function Registro({ onGuardado, onNavigate, abrirMovimiento = 0, 
                   <small>{transferencia.description || 'Sin detalle'}</small>
                   <small>{mostrarFechaMovimiento(transferencia.date)}</small>
                 </div>
-                <strong className="transaction-transfer-amount">{currency(transferencia.amount)}</strong>
+                <div className="transaction-history-actions">
+                  <strong className="transaction-transfer-amount">{currency(transferencia.amount)}</strong>
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => handleEditarTransferencia(transferencia)}
+                    aria-label="Editar transferencia"
+                  >
+                    Editar
+                  </button>
+                </div>
               </article>
             ))}
             {hayMasMovimientos && (
