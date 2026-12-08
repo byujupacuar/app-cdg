@@ -2,9 +2,11 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   ajustarSaldoCuentaFinanciera,
   actualizarCuentaFinanciera,
+  actualizarTransferencia,
   crearCuentaFinanciera,
   crearTransferencia,
   eliminarCuentaFinanciera,
+  eliminarTransferencia,
   obtenerCuentasFinancieras,
   obtenerTransferencias
 } from '../services/api';
@@ -39,6 +41,11 @@ export default function Cuentas({ onUpdated, currencyCode = 'USD' }) {
   const [destino, setDestino] = useState('');
   const [montoTransferencia, setMontoTransferencia] = useState('');
   const [detalleTransferencia, setDetalleTransferencia] = useState('');
+  const [transferenciaEditando, setTransferenciaEditando] = useState('');
+  const [origenEditado, setOrigenEditado] = useState('');
+  const [destinoEditado, setDestinoEditado] = useState('');
+  const [montoEditado, setMontoEditado] = useState('');
+  const [detalleEditado, setDetalleEditado] = useState('');
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
@@ -136,6 +143,59 @@ export default function Cuentas({ onUpdated, currencyCode = 'USD' }) {
       onUpdated?.();
     } catch (err) {
       setError(err.response?.data?.error || 'No se pudo registrar la transferencia.');
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const iniciarEdicionTransferencia = (transferencia) => {
+    setTransferenciaEditando(transferencia.id);
+    setOrigenEditado(transferencia.fromFinancialAccountId);
+    setDestinoEditado(transferencia.toFinancialAccountId);
+    setMontoEditado(String(transferencia.amount));
+    setDetalleEditado(transferencia.description || '');
+  };
+
+  const handleActualizarTransferencia = async (event, transferencia) => {
+    event.preventDefault();
+    setError('');
+    setMensaje('');
+    if (!origenEditado || !destinoEditado || origenEditado === destinoEditado || Number(montoEditado) <= 0) {
+      setError('Selecciona dos cuentas distintas e ingresa un monto mayor a cero.');
+      return;
+    }
+    setGuardando(true);
+    try {
+      await actualizarTransferencia(transferencia.id, {
+        fromFinancialAccountId: origenEditado,
+        toFinancialAccountId: destinoEditado,
+        amount: Number(montoEditado),
+        description: detalleEditado.trim(),
+        date: transferencia.date
+      });
+      setTransferenciaEditando('');
+      setMensaje('Transferencia actualizada.');
+      await cargarDatos();
+      onUpdated?.();
+    } catch (err) {
+      setError(err.response?.data?.error || 'No se pudo actualizar la transferencia.');
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const handleEliminarTransferencia = async (transferencia) => {
+    if (!window.confirm(`¿Eliminar la transferencia de ${currency(transferencia.amount)}?`)) return;
+    setGuardando(true);
+    setError('');
+    setMensaje('');
+    try {
+      await eliminarTransferencia(transferencia.id);
+      setMensaje('Transferencia eliminada.');
+      await cargarDatos();
+      onUpdated?.();
+    } catch (err) {
+      setError(err.response?.data?.error || 'No se pudo eliminar la transferencia.');
     } finally {
       setGuardando(false);
     }
@@ -475,6 +535,66 @@ export default function Cuentas({ onUpdated, currencyCode = 'USD' }) {
                     <small>{transferencia.description || new Date(transferencia.date).toLocaleDateString()}</small>
                   </span>
                   <strong className="account-amount">{currency(transferencia.amount)}</strong>
+                  <button
+                    type="button"
+                    className="text-button account-adjust-button"
+                    onClick={() => iniciarEdicionTransferencia(transferencia)}
+                  >
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    className="text-button account-delete-button"
+                    onClick={() => handleEliminarTransferencia(transferencia)}
+                    disabled={guardando}
+                  >
+                    Eliminar
+                  </button>
+                  {transferenciaEditando === transferencia.id && (
+                    <form className="account-adjust-form" onSubmit={(event) => handleActualizarTransferencia(event, transferencia)}>
+                      <label htmlFor={`transfer-from-${transferencia.id}`}>Desde</label>
+                      <select
+                        id={`transfer-from-${transferencia.id}`}
+                        value={origenEditado}
+                        onChange={(event) => setOrigenEditado(event.target.value)}
+                        required
+                      >
+                        {cuentas.filter((cuenta) => cuenta.type !== 'DEBITO').map((cuenta) => (
+                          <option key={cuenta.id} value={cuenta.id}>{cuenta.name}</option>
+                        ))}
+                      </select>
+                      <label htmlFor={`transfer-to-${transferencia.id}`}>Hacia</label>
+                      <select
+                        id={`transfer-to-${transferencia.id}`}
+                        value={destinoEditado}
+                        onChange={(event) => setDestinoEditado(event.target.value)}
+                        required
+                      >
+                        {cuentas.filter((cuenta) => cuenta.id !== origenEditado && cuenta.type !== 'DEBITO').map((cuenta) => (
+                          <option key={cuenta.id} value={cuenta.id}>{cuenta.name}</option>
+                        ))}
+                      </select>
+                      <label htmlFor={`transfer-amount-${transferencia.id}`}>Monto</label>
+                      <input
+                        id={`transfer-amount-${transferencia.id}`}
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        value={montoEditado}
+                        onChange={(event) => setMontoEditado(event.target.value)}
+                        required
+                      />
+                      <label htmlFor={`transfer-detail-${transferencia.id}`}>Detalle</label>
+                      <input
+                        id={`transfer-detail-${transferencia.id}`}
+                        maxLength={120}
+                        value={detalleEditado}
+                        onChange={(event) => setDetalleEditado(event.target.value)}
+                      />
+                      <button className="button-primary" type="submit" disabled={guardando}>Guardar cambios</button>
+                      <button className="text-button" type="button" onClick={() => setTransferenciaEditando('')}>Cancelar</button>
+                    </form>
+                  )}
                 </div>
               ))}
             </div>

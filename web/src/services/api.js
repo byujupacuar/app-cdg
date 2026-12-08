@@ -101,6 +101,11 @@ export const actualizarTransferencia = async (id, datos) => {
   return res.data;
 };
 
+export const eliminarTransferencia = async (id) => {
+  const res = await api.delete(`/api/cuentas/financieras/transferencias/${id}`);
+  return res.data;
+};
+
 export const crearCategoria = async (datos) => {
   const res = await api.post('/api/categorias', datos);
   return res.data;

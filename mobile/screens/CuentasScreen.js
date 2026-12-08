@@ -14,9 +14,11 @@ import { useFocusEffect } from '@react-navigation/native';
 import {
   ajustarSaldoCuentaFinanciera,
   actualizarCuentaFinanciera,
+  actualizarTransferencia,
   crearCuentaFinanciera,
   crearTransferencia,
   eliminarCuentaFinanciera,
+  eliminarTransferencia,
   obtenerCuentasFinancieras,
   obtenerTransferencias
 } from '../api';
@@ -56,6 +58,11 @@ export default function CuentasScreen({ token, currencyCode = 'USD' }) {
   const [destino, setDestino] = useState('');
   const [montoTransferencia, setMontoTransferencia] = useState('');
   const [detalleTransferencia, setDetalleTransferencia] = useState('');
+  const [transferenciaEditando, setTransferenciaEditando] = useState('');
+  const [origenEditado, setOrigenEditado] = useState('');
+  const [destinoEditado, setDestinoEditado] = useState('');
+  const [montoEditado, setMontoEditado] = useState('');
+  const [detalleEditado, setDetalleEditado] = useState('');
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
 
@@ -191,6 +198,64 @@ export default function CuentasScreen({ token, currencyCode = 'USD' }) {
     } finally {
       setGuardando(false);
     }
+  };
+
+  const iniciarEdicionTransferencia = (transferencia) => {
+    setTransferenciaEditando(transferencia.id);
+    setOrigenEditado(transferencia.fromFinancialAccountId);
+    setDestinoEditado(transferencia.toFinancialAccountId);
+    setMontoEditado(String(transferencia.amount));
+    setDetalleEditado(transferencia.description || '');
+  };
+
+  const handleActualizarTransferencia = async () => {
+    if (!origenEditado || !destinoEditado || origenEditado === destinoEditado || Number(montoEditado) <= 0) {
+      Alert.alert('Datos inválidos', 'Elige dos cuentas distintas e ingresa un monto mayor a cero.');
+      return;
+    }
+    setGuardando(true);
+    const transferencia = transferencias.find((item) => item.id === transferenciaEditando);
+    const res = await actualizarTransferencia(transferenciaEditando, {
+      fromFinancialAccountId: origenEditado,
+      toFinancialAccountId: destinoEditado,
+      amount: Number(montoEditado),
+      description: detalleEditado.trim(),
+      date: transferencia?.date
+    }, token);
+    setGuardando(false);
+    if (!res.exito) {
+      Alert.alert('Error', res.mensaje);
+      return;
+    }
+    setTransferenciaEditando('');
+    Alert.alert(res.pendiente ? 'Transferencia actualizada offline' : 'Transferencia actualizada');
+    await cargarDatos();
+  };
+
+  const handleEliminarTransferencia = async (transferencia) => {
+    Alert.alert(
+      'Eliminar transferencia',
+      `¿Eliminar esta transferencia de ${moneda(transferencia.amount)}?`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Eliminar',
+          style: 'destructive',
+          onPress: async () => {
+            setGuardando(true);
+            const res = await eliminarTransferencia(transferencia.id, token);
+            setGuardando(false);
+            if (!res.exito) {
+              Alert.alert('Error', res.mensaje);
+              return;
+            }
+            setTransferenciaEditando('');
+            await cargarDatos();
+            Alert.alert('Transferencia eliminada');
+          }
+        }
+      ]
+    );
   };
 
   const handleAjustarSaldo = async (cuenta) => {
@@ -500,7 +565,35 @@ export default function CuentasScreen({ token, currencyCode = 'USD' }) {
                   : transferencia.description || new Date(transferencia.date).toLocaleDateString()}
               </Text>
             </View>
-            <Text style={styles.saldoTransferencia}>{moneda(transferencia.amount)}</Text>
+            <View>
+              <Text style={styles.saldoTransferencia}>{moneda(transferencia.amount)}</Text>
+              <View style={styles.opcionesCuentas}>
+                <TouchableOpacity style={styles.botonEditarCuenta} onPress={() => iniciarEdicionTransferencia(transferencia)}>
+                  <Text style={styles.textoAyuda}>Editar</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.botonEliminarCuenta} onPress={() => handleEliminarTransferencia(transferencia)}>
+                  <Text style={styles.botonEliminarTexto}>Eliminar</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+            {transferenciaEditando === transferencia.id && (
+              <View style={styles.transferenciaEditForm}>
+                <Text style={styles.label}>Desde</Text>
+                {renderAccountChoices(origenEditado, setOrigenEditado, destinoEditado)}
+                <Text style={styles.label}>Hacia</Text>
+                {renderAccountChoices(destinoEditado, setDestinoEditado, origenEditado)}
+                <Text style={styles.label}>Monto</Text>
+                <FormTextInput style={styles.input} value={montoEditado} onChangeText={setMontoEditado} keyboardType="decimal-pad" />
+                <Text style={styles.label}>Detalle</Text>
+                <FormTextInput style={styles.input} value={detalleEditado} onChangeText={setDetalleEditado} maxLength={120} />
+                <TouchableOpacity style={styles.boton} onPress={handleActualizarTransferencia} disabled={guardando}>
+                  <Text style={styles.botonTexto}>{guardando ? 'Guardando...' : 'Guardar cambios'}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => setTransferenciaEditando('')}>
+                  <Text style={styles.textoAyuda}>Cancelar</Text>
+                </TouchableOpacity>
+              </View>
+            )}
           </View>
         ))}
       </View>
@@ -530,7 +623,7 @@ const createStyles = (colors) => StyleSheet.create({
   deuda: { color: colors.red },
   card: { backgroundColor: colors.white, borderColor: colors.line, borderWidth: 1, borderRadius: 17, marginBottom: 12, padding: 16 },
   tituloSeccion: { color: colors.ink, fontSize: 18, fontWeight: '800', marginBottom: 10 },
-  filaCuenta: { alignItems: 'center', borderBottomColor: colors.line, borderBottomWidth: 1, flexDirection: 'row', gap: 10, paddingVertical: 10 },
+  filaCuenta: { alignItems: 'center', borderBottomColor: colors.line, borderBottomWidth: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingVertical: 10 },
   cuentaItem: { backgroundColor: colors.canvas, borderColor: colors.line, borderRadius: 12, borderWidth: 1, marginBottom: 9, padding: 12 },
   encabezadoCuenta: { alignItems: 'flex-start', flexDirection: 'row', gap: 8 },
   accionesCuenta: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-start', marginTop: 10 },
@@ -553,5 +646,9 @@ const createStyles = (colors) => StyleSheet.create({
   opcionCuentaTexto: { color: colors.ink, fontSize: 12, fontWeight: '600' },
   opcionCuentaTextoActivo: { color: colors.blue700 },
   boton: { alignItems: 'center', backgroundColor: colors.blue700, borderRadius: 11, marginTop: 7, padding: 12 },
-  botonTexto: { color: colors.white, fontSize: 13, fontWeight: '700' }
+  botonTexto: { color: colors.white, fontSize: 13, fontWeight: '700' },
+  botonEditarCuenta: { backgroundColor: colors.white, borderColor: colors.line, borderRadius: 8, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 5 },
+  botonEliminarCuenta: { backgroundColor: colors.white, borderColor: colors.red, borderRadius: 8, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 5 },
+  botonEliminarTexto: { color: colors.red, fontSize: 12, fontWeight: '700' },
+  transferenciaEditForm: { borderTopColor: colors.line, borderTopWidth: 1, marginTop: 8, paddingTop: 8, width: '100%' }
 });

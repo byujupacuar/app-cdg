@@ -418,6 +418,35 @@ router.put('/financieras/transferencias/:id', autenticarToken, async (req, res) 
       }
     });
 
+    router.delete('/financieras/transferencias/:id', autenticarToken, async (req, res) => {
+      try {
+        const relacion = await prisma.accountUser.findFirst({
+          where: { userId: req.usuario.userId }
+        });
+
+        if (!relacion) {
+          return res.status(404).json({ error: 'No se encontró una cuenta asociada.' });
+        }
+
+        const transferencia = await prisma.financialAccountTransfer.findFirst({
+          where: { id: req.params.id, householdAccountId: relacion.accountId }
+        });
+
+        if (!transferencia) {
+          return res.status(404).json({ error: 'No se encontró la transferencia solicitada.' });
+        }
+
+        await prisma.financialAccountTransfer.delete({
+          where: { id: transferencia.id }
+        });
+
+        res.json({ exito: true, id: transferencia.id });
+      } catch (error) {
+        console.error('Error al eliminar transferencia:', error);
+        res.status(500).json({ error: 'Error al eliminar la transferencia.' });
+      }
+    });
+
     if (cuentas.length !== 2) {
       return res.status(400).json({ error: 'Selecciona cuentas válidas de tu hogar.' });
     }

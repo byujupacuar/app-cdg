@@ -195,10 +195,6 @@ async function procesarTransaccion(action, data, accountId, userId, clientTimest
 }
 
 async function procesarTransferencia(action, data, accountId, clientTimestamp) {
-  if (action !== 'CREATE') {
-    throw new Error(`Acción no soportada para transferencias: ${action}`);
-  }
-
   const {
     id,
     amount,
@@ -207,6 +203,22 @@ async function procesarTransferencia(action, data, accountId, clientTimestamp) {
     fromFinancialAccountId,
     toFinancialAccountId
   } = data;
+
+  if (typeof id !== 'string' || !id) {
+    throw new Error('El identificador de la transferencia no es válido.');
+  }
+
+  if (action === 'DELETE') {
+    const resultado = await prisma.financialAccountTransfer.deleteMany({
+      where: { id, householdAccountId: accountId }
+    });
+    return { id, eliminada: resultado.count > 0 };
+  }
+
+  if (!['CREATE', 'UPDATE'].includes(action)) {
+    throw new Error(`Acción no soportada para transferencias: ${action}`);
+  }
+
   const monto = Number(amount);
   if (
     typeof id !== 'string'
@@ -229,6 +241,27 @@ async function procesarTransferencia(action, data, accountId, clientTimestamp) {
   if (existente) {
     if (existente.householdAccountId !== accountId) {
       throw new Error('El identificador de la transferencia ya pertenece a otra cuenta.');
+    }
+    if (action === 'UPDATE') {
+      const cuentas = await prisma.financialAccount.findMany({
+        where: {
+          householdAccountId: accountId,
+          id: { in: [fromFinancialAccountId, toFinancialAccountId] }
+        }
+      });
+      if (cuentas.length !== 2 || cuentas.some((cuenta) => cuenta.type === 'DEBITO')) {
+        throw new Error('Selecciona cuentas válidas de tu hogar.');
+      }
+      return prisma.financialAccountTransfer.update({
+        where: { id },
+        data: {
+          amount: monto,
+          description: description || null,
+          date: date ? new Date(date) : existente.date,
+          fromFinancialAccountId,
+          toFinancialAccountId
+        }
+      });
     }
     return existente;
   }

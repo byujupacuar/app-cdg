@@ -30,8 +30,25 @@ const combinarTransferenciasPendientes = async (transferenciasRemotas) => {
   pendientes
     .filter((mutacion) => mutacion.entity === 'FINANCIAL_ACCOUNT_TRANSFER')
     .forEach((mutacion) => {
-      if (mutacion.action !== 'CREATE') return;
       const { data, tempId } = mutacion;
+      if (mutacion.action === 'DELETE') {
+        transferencias.delete(data.id || tempId);
+        return;
+      }
+      if (mutacion.action === 'UPDATE') {
+        const id = data.id || tempId;
+        const existente = transferencias.get(id);
+        transferencias.set(id, {
+          ...existente,
+          ...data,
+          id,
+          date: data.date || mutacion.clientTimestamp,
+          fromFinancialAccount: cuentas.find((cuenta) => cuenta.id === data.fromFinancialAccountId),
+          toFinancialAccount: cuentas.find((cuenta) => cuenta.id === data.toFinancialAccountId),
+          pending: true
+        });
+        return;
+      }
       transferencias.set(tempId, {
         ...data,
         id: tempId,
@@ -695,6 +712,82 @@ export const crearTransferencia = async (datos, token) => {
   } catch (error) {
     console.error('No se pudo guardar la transferencia en el dispositivo:', error.message);
     return { exito: false, mensaje: error.message || 'No se pudo registrar la transferencia.' };
+  }
+};
+
+export const actualizarTransferencia = async (id, datos, token) => {
+  try {
+    const transferencias = await cacheGet('transfers');
+    const existente = (transferencias || []).find((item) => item.id === id);
+    const actualizada = {
+      ...existente,
+      ...datos,
+      id,
+      date: datos.date || existente?.date || new Date().toISOString()
+    };
+
+    await enqueueMutation({
+      id,
+      entity: 'FINANCIAL_ACCOUNT_TRANSFER',
+      action: 'UPDATE',
+      data: actualizada,
+      clientTimestamp: actualizada.date
+    });
+
+    if (existente) {
+      await guardarTransferenciaLocal(`${id}-reverso`, {
+        amount: existente.amount,
+        fromFinancialAccountId: existente.toFinancialAccountId,
+        toFinancialAccountId: existente.fromFinancialAccountId
+      });
+      await guardarTransferenciaLocal(id, actualizada);
+    }
+
+    await sincronizarPendientes(token);
+    const pendientes = await getPendingMutations();
+    const pendientesCombinadas = await combinarTransferenciasPendientes(
+      (await cacheGet('transfers')) || []
+    );
+    await cacheSet('transfers', pendientesCombinadas);
+    return {
+      exito: true,
+      transferencia: pendientesCombinadas.find((item) => item.id === id),
+      pendiente: pendientes.some((item) => item.tempId === id)
+    };
+  } catch (error) {
+    return { exito: false, mensaje: error.message || 'No se pudo actualizar la transferencia.' };
+  }
+};
+
+export const eliminarTransferencia = async (id, token) => {
+  try {
+    const transferencias = await cacheGet('transfers');
+    const existente = (transferencias || []).find((item) => item.id === id);
+
+    await enqueueMutation({
+      id,
+      entity: 'FINANCIAL_ACCOUNT_TRANSFER',
+      action: 'DELETE',
+      data: existente || { id },
+      clientTimestamp: new Date().toISOString()
+    });
+
+    if (existente) {
+      await guardarTransferenciaLocal(`${id}-reverso`, {
+        amount: existente.amount,
+        fromFinancialAccountId: existente.toFinancialAccountId,
+        toFinancialAccountId: existente.fromFinancialAccountId
+      });
+    }
+
+    await sincronizarPendientes(token);
+    const pendientesCombinadas = await combinarTransferenciasPendientes(
+      (await cacheGet('transfers')) || []
+    );
+    await cacheSet('transfers', pendientesCombinadas);
+    return { exito: true, transferenciaId: id };
+  } catch (error) {
+    return { exito: false, mensaje: error.message || 'No se pudo eliminar la transferencia.' };
   }
 };
 
