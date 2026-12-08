@@ -9,7 +9,8 @@ import {
   eliminarMovimiento,
   obtenerTransferencias,
   crearTransferencia,
-  actualizarTransferencia
+  actualizarTransferencia,
+  eliminarTransferencia
 } from '../services/api';
 import { currencySymbol, formatCurrency } from '../currency';
 
@@ -45,6 +46,7 @@ export default function Registro({ onGuardado, onNavigate, abrirMovimiento = 0, 
   const [cargandoMovimientos, setCargandoMovimientos] = useState(true);
   const [editandoId, setEditandoId] = useState(null);
   const [eliminandoId, setEliminandoId] = useState(null);
+  const [eliminandoTransferenciaId, setEliminandoTransferenciaId] = useState(null);
   const [error, setError] = useState('');
   const [mensaje, setMensaje] = useState('');
   const [busqueda, setBusqueda] = useState('');
@@ -340,6 +342,35 @@ export default function Registro({ onGuardado, onNavigate, abrirMovimiento = 0, 
       setError(err.response?.data?.error || 'No se pudo eliminar el movimiento.');
     } finally {
       setEliminandoId(null);
+    }
+  };
+
+  const handleEliminarTransferencia = async (transferencia) => {
+    const origen = transferencia.fromFinancialAccount?.name || 'Origen';
+    const destino = transferencia.toFinancialAccount?.name || 'Destino';
+    if (!window.confirm(
+      `¿Eliminar la transferencia de ${currency(transferencia.amount)} entre ${origen} y ${destino}? ` +
+      'Los saldos de ambas cuentas se recalcularán. Esta acción no se puede deshacer.'
+    )) {
+      return;
+    }
+
+    setError('');
+    setMensaje('');
+    setEliminandoTransferenciaId(transferencia.id);
+    try {
+      await eliminarTransferencia(transferencia.id);
+      setTransferencias((actuales) => actuales.filter((item) => item.id !== transferencia.id));
+      if (editandoTransferenciaId === transferencia.id) {
+        limpiarFormulario();
+        setModalVisible(false);
+      }
+      setMensaje('Transferencia eliminada y saldos de las cuentas actualizados.');
+      onGuardado?.();
+    } catch (err) {
+      setError(err.response?.data?.error || 'No se pudo eliminar la transferencia.');
+    } finally {
+      setEliminandoTransferenciaId(null);
     }
   };
 
@@ -750,14 +781,25 @@ export default function Registro({ onGuardado, onNavigate, abrirMovimiento = 0, 
                 </div>
                 <div className="transaction-history-actions">
                   <strong className="transaction-transfer-amount">{currency(registro.amount)}</strong>
-                  <button
-                    type="button"
-                    className="text-button"
-                    onClick={() => handleEditarTransferencia(registro)}
-                    aria-label="Editar transferencia"
-                  >
-                    Editar
-                  </button>
+                  <div>
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => handleEditarTransferencia(registro)}
+                      aria-label="Editar transferencia"
+                    >
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      className="text-button history-delete-button"
+                      onClick={() => handleEliminarTransferencia(registro)}
+                      disabled={eliminandoTransferenciaId === registro.id}
+                      aria-label="Eliminar transferencia"
+                    >
+                      {eliminandoTransferenciaId === registro.id ? 'Eliminando...' : 'Eliminar'}
+                    </button>
+                  </div>
                 </div>
               </article>
             ) : (

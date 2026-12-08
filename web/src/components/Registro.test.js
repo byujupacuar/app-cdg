@@ -10,7 +10,8 @@ import {
   actualizarMovimiento,
   guardarMovimiento,
   crearTransferencia,
-  actualizarTransferencia
+  actualizarTransferencia,
+  eliminarTransferencia
 } from '../services/api';
 
 jest.mock('../services/api', () => ({
@@ -23,7 +24,8 @@ jest.mock('../services/api', () => ({
   actualizarMovimiento: jest.fn(),
   eliminarMovimiento: jest.fn(),
   crearTransferencia: jest.fn(),
-  actualizarTransferencia: jest.fn()
+  actualizarTransferencia: jest.fn(),
+  eliminarTransferencia: jest.fn()
 }));
 
 describe('Registro', () => {
@@ -241,6 +243,36 @@ describe('Registro', () => {
     expect(guardarMovimiento).not.toHaveBeenCalled();
     expect(screen.getByLabelText(/Totales de/)).toHaveTextContent('8332,42');
     expect(screen.getByLabelText(/Totales de/)).toHaveTextContent('6744,78');
+  });
+
+  test('deletes a transfer from the movement history and refreshes the account totals', async () => {
+    const onGuardado = jest.fn();
+    obtenerTransferencias.mockResolvedValue({
+      transferencias: [{
+        id: 'transfer-1',
+        amount: 25,
+        date: '2026-10-12T00:00:00.000Z',
+        description: 'Ahorro',
+        fromFinancialAccountId: 'account-1',
+        toFinancialAccountId: 'account-2',
+        fromFinancialAccount: { name: 'Efectivo' },
+        toFinancialAccount: { name: 'Banco' }
+      }]
+    });
+    eliminarTransferencia.mockResolvedValue({ exito: true, id: 'transfer-1' });
+    jest.spyOn(window, 'confirm').mockReturnValue(true);
+
+    render(<Registro onGuardado={onGuardado} />);
+
+    expect(await screen.findByText('Efectivo → Banco')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar transferencia' }));
+
+    await waitFor(() => {
+      expect(eliminarTransferencia).toHaveBeenCalledWith('transfer-1');
+      expect(onGuardado).toHaveBeenCalled();
+    });
+    expect(screen.queryByText('Efectivo → Banco')).not.toBeInTheDocument();
+    expect(await screen.findByText('Transferencia eliminada y saldos de las cuentas actualizados.')).toBeInTheDocument();
   });
 
   test('loads and saves the selected date when editing a movement', async () => {
